@@ -5,7 +5,9 @@ import com.aitestpro.desktop.ui.components.ComingSoonPanel;
 import com.aitestpro.desktop.ui.dashboard.DashboardPanel;
 import com.aitestpro.desktop.ui.navigation.AppScreen;
 import com.aitestpro.desktop.ui.navigation.SidebarPanel;
+import com.aitestpro.desktop.ui.aigenerator.AiGeneratorPanel;
 import com.aitestpro.desktop.ui.projects.ProjectsPanel;
+import com.aitestpro.desktop.ui.requirements.RequirementsPanel;
 import com.aitestpro.desktop.ui.theme.AppColors;
 
 import javax.swing.JFrame;
@@ -45,6 +47,8 @@ public class MainFrame extends JFrame {
 
         screens.put(AppScreen.DASHBOARD, new DashboardPanel(apiClient));
         screens.put(AppScreen.PROJECTS, new ProjectsPanel());
+        screens.put(AppScreen.REQUIREMENTS, new RequirementsPanel());
+        screens.put(AppScreen.AI_GENERATOR, new AiGeneratorPanel());
         for (AppScreen screen : AppScreen.values()) {
             if (screens.containsKey(screen)) {
                 continue;
@@ -60,7 +64,7 @@ public class MainFrame extends JFrame {
         root.add(contentHost, BorderLayout.CENTER);
         setContentPane(root);
 
-        showScreen(AppScreen.PROJECTS);
+        showScreen(AppScreen.AI_GENERATOR);
         pack();
         setExtendedState(getExtendedState() | JFrame.MAXIMIZED_BOTH);
     }

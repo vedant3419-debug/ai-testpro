@@ -7,8 +7,8 @@ package com.aitestpro.desktop.ui.navigation;
 public enum AppScreen {
     DASHBOARD("Dashboard", true),
     PROJECTS("Projects", true),
-    REQUIREMENTS("Requirements", false),
-    AI_GENERATOR("AI Test Generator", false),
+    REQUIREMENTS("Requirements", true),
+    AI_GENERATOR("AI Test Generator", true),
     TEST_CASES("Test Cases", false),
     AUTOMATION("Automation", false),
     BUGS("Bug Tracking", false),
