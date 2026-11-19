@@ -1,0 +1,14 @@
+# Copy this file to application-local.yml and fill in your MySQL password.
+# application-local.yml is gitignored and must never be committed.
+#
+# Then start the backend with:
+#   mvn -pl backend spring-boot:run -Dspring-boot.run.profiles=local
+#
+# Or set environment variables instead:
+#   DB_USERNAME=root
+#   DB_PASSWORD=your_password_here
+
+spring:
+  datasource:
+    username: root
+    password: YOUR_MYSQL_PASSWORD_HERE

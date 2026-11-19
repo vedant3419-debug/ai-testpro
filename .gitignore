@@ -1,0 +1,42 @@
+# Compiled / build
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+.classpath
+.project
+.settings/
+bin/
+out/
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Secrets / local config
+.env
+**/application-local.yml
+**/application-secret.yml
+*.pem
+*.key
+
+# Test / reports
+test-output/
+surefire-reports/
+failsafe-reports/
+
+# Screenshots / temp
+screenshots/
+temp/
+*.tmp
