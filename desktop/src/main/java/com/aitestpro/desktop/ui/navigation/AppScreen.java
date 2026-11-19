@@ -1,11 +1,12 @@
 package com.aitestpro.desktop.ui.navigation;
 
 /**
- * Sidebar destinations. Only DASHBOARD is implemented in this step.
+ * Sidebar destinations. Implemented screens can be opened fully;
+ * others show a Coming Soon panel until approved next.
  */
 public enum AppScreen {
     DASHBOARD("Dashboard", true),
-    PROJECTS("Projects", false),
+    PROJECTS("Projects", true),
     REQUIREMENTS("Requirements", false),
     AI_GENERATOR("AI Test Generator", false),
     TEST_CASES("Test Cases", false),

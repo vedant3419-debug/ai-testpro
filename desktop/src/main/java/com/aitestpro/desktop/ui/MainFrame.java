@@ -5,6 +5,7 @@ import com.aitestpro.desktop.ui.components.ComingSoonPanel;
 import com.aitestpro.desktop.ui.dashboard.DashboardPanel;
 import com.aitestpro.desktop.ui.navigation.AppScreen;
 import com.aitestpro.desktop.ui.navigation.SidebarPanel;
+import com.aitestpro.desktop.ui.projects.ProjectsPanel;
 import com.aitestpro.desktop.ui.theme.AppColors;
 
 import javax.swing.JFrame;
@@ -18,7 +19,7 @@ import java.util.Map;
 
 /**
  * Main application shell: sidebar + content area.
- * Interactive workflow: only Dashboard is fully designed in this step.
+ * Interactive workflow: build and approve one screen at a time.
  */
 public class MainFrame extends JFrame {
 
@@ -43,8 +44,9 @@ public class MainFrame extends JFrame {
         contentHost.setBackground(AppColors.CONTENT_BG);
 
         screens.put(AppScreen.DASHBOARD, new DashboardPanel(apiClient));
+        screens.put(AppScreen.PROJECTS, new ProjectsPanel());
         for (AppScreen screen : AppScreen.values()) {
-            if (screen == AppScreen.DASHBOARD) {
+            if (screens.containsKey(screen)) {
                 continue;
             }
             screens.put(screen, new ComingSoonPanel(screen));
@@ -58,7 +60,7 @@ public class MainFrame extends JFrame {
         root.add(contentHost, BorderLayout.CENTER);
         setContentPane(root);
 
-        showScreen(AppScreen.DASHBOARD);
+        showScreen(AppScreen.PROJECTS);
         pack();
         setExtendedState(getExtendedState() | JFrame.MAXIMIZED_BOTH);
     }
