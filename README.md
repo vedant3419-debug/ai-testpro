@@ -2,7 +2,10 @@
 
 AI-Powered Test Case Generation and Software Testing Automation Platform.
 
-**Phase 1 status:** Maven multi-module skeleton with Spring Boot backend, Swing desktop client, and MySQL connection health check.
+**Current status:** Phase 1 + Phase 2 complete.
+
+- Phase 1: Maven multi-module skeleton, Spring Boot + Swing health check
+- Phase 2: Flyway schema, JPA entities, repositories, and CRUD REST APIs for users, projects, and requirements
 
 ## Stack
 
@@ -97,10 +100,34 @@ mvn -pl desktop exec:java
 
 Click **Check Backend Health** in the window.
 
-## Phase 1 verification checklist
+## Phase 2 REST APIs
 
-- [ ] `mvn clean install` succeeds
-- [ ] Backend starts without datasource errors
-- [ ] `/api/health` returns `"database": "UP"`
-- [ ] Desktop window opens with FlatLaf look
-- [ ] Desktop health button shows **UP**
+| Method | Path | Purpose |
+|--------|------|---------|
+| POST | `/api/users` | Create user (password stored as BCrypt hash) |
+| GET | `/api/users` | List users |
+| GET | `/api/users/{id}` | Get user |
+| PUT | `/api/users/{id}` | Update user |
+| DELETE | `/api/users/{id}` | Delete user |
+| POST | `/api/projects` | Create project |
+| GET | `/api/projects` | List projects (`?status=ACTIVE`) |
+| GET | `/api/projects/{id}` | Get project |
+| PUT | `/api/projects/{id}` | Update project |
+| POST | `/api/projects/{id}/archive` | Archive project |
+| DELETE | `/api/projects/{id}` | Delete project |
+| GET/POST | `/api/projects/{id}/members` | List / assign members |
+| DELETE | `/api/projects/{id}/members/{userId}` | Remove member |
+| POST | `/api/requirements` | Create requirement |
+| GET | `/api/requirements?projectId=` | List by project |
+| GET | `/api/requirements/{id}` | Get requirement |
+| PUT | `/api/requirements/{id}` | Update + version history |
+| DELETE | `/api/requirements/{id}` | Delete requirement |
+| GET | `/api/requirements/{id}/history` | Requirement history |
+
+## Verification checklist
+
+- [x] `mvn clean install` / backend package succeeds
+- [x] Backend starts; Flyway applies `V1__init_schema.sql`
+- [x] `/api/health` returns `"database": "UP"`
+- [x] Desktop health button shows **UP**
+- [x] User / Project / Requirement CRUD verified via API
