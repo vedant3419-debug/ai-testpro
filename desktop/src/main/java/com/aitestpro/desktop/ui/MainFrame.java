@@ -10,9 +10,11 @@ import com.aitestpro.desktop.ui.navigation.SidebarPanel;
 import com.aitestpro.desktop.ui.projects.ProjectsPanel;
 import com.aitestpro.desktop.ui.reports.ReportsPanel;
 import com.aitestpro.desktop.ui.requirements.RequirementsPanel;
+import com.aitestpro.desktop.ui.sessions.TestingSessionPanel;
 import com.aitestpro.desktop.ui.settings.SettingsPanel;
 import com.aitestpro.desktop.ui.testcases.TestCasesPanel;
 import com.aitestpro.desktop.ui.theme.AppColors;
+import com.aitestpro.desktop.ui.theme.ThemeManager;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -25,7 +27,6 @@ import java.util.Map;
 
 /**
  * Main application shell: sidebar + content area.
- * All primary navigation screens are now available for interactive review.
  */
 public class MainFrame extends JFrame {
 
@@ -35,13 +36,14 @@ public class MainFrame extends JFrame {
     private final JPanel contentHost;
     private final CardLayout cardLayout = new CardLayout();
     private final Map<AppScreen, JPanel> screens = new EnumMap<>(AppScreen.class);
+    private AppScreen currentScreen = AppScreen.SETTINGS;
 
     public MainFrame() {
         super("AI TestPro");
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1180, 720));
         setLocationRelativeTo(null);
-        setAlwaysOnTop(true); // keep visible above Cursor while we design together
+        setAlwaysOnTop(true);
 
         BackendApiClient apiClient = new BackendApiClient(BACKEND_URL);
 
@@ -51,6 +53,7 @@ public class MainFrame extends JFrame {
 
         screens.put(AppScreen.DASHBOARD, new DashboardPanel(apiClient));
         screens.put(AppScreen.PROJECTS, new ProjectsPanel(apiClient));
+        screens.put(AppScreen.TESTING_SESSIONS, new TestingSessionPanel(apiClient));
         screens.put(AppScreen.REQUIREMENTS, new RequirementsPanel());
         screens.put(AppScreen.AI_GENERATOR, new AiGeneratorPanel());
         screens.put(AppScreen.TEST_CASES, new TestCasesPanel());
@@ -68,12 +71,20 @@ public class MainFrame extends JFrame {
         root.add(contentHost, BorderLayout.CENTER);
         setContentPane(root);
 
-        showScreen(AppScreen.PROJECTS);
+        ThemeManager.addListener(mode -> {
+            contentHost.setBackground(AppColors.CONTENT_BG);
+            sidebar.setBackground(AppColors.SIDEBAR_BG);
+            sidebar.highlight(currentScreen);
+            repaint();
+        });
+
+        showScreen(AppScreen.SETTINGS);
         pack();
         setExtendedState(getExtendedState() | JFrame.MAXIMIZED_BOTH);
     }
 
     private void showScreen(AppScreen screen) {
+        currentScreen = screen;
         sidebar.highlight(screen);
         cardLayout.show(contentHost, screen.name());
     }

@@ -4,6 +4,7 @@ import com.aitestpro.desktop.api.ApiException;
 import com.aitestpro.desktop.api.BackendApiClient;
 import com.aitestpro.desktop.api.ProjectDto;
 import com.aitestpro.desktop.api.SmokeTestResultDto;
+import com.aitestpro.desktop.ui.components.SmokeTestResultWindow;
 import com.aitestpro.desktop.ui.theme.AppColors;
 
 import javax.swing.BorderFactory;
@@ -365,12 +366,21 @@ public class AutomationPanel extends JPanel {
                 setBusy(false);
                 try {
                     SmokeTestResultDto result = get();
-                    for (SmokeTestResultDto.Step step : result.getSteps()) {
-                        appendLog("[" + step.getStatus() + "] " + step.getAction()
-                                + " · " + step.getDescription()
-                                + (step.getDetail() == null || step.getDetail().isBlank()
-                                ? "" : " → " + step.getDetail())
-                                + " (" + step.getDurationMs() + " ms)");
+                    if (result.getCases() != null && !result.getCases().isEmpty()) {
+                        for (SmokeTestResultDto.Case c : result.getCases()) {
+                            appendLog("[" + c.getStatus() + "] " + c.getTestId()
+                                    + " · " + c.getScenario()
+                                    + " → " + c.getActualResult()
+                                    + " (" + c.getDurationMs() + " ms)");
+                        }
+                    } else {
+                        for (SmokeTestResultDto.Step step : result.getSteps()) {
+                            appendLog("[" + step.getStatus() + "] " + step.getAction()
+                                    + " · " + step.getDescription()
+                                    + (step.getDetail() == null || step.getDetail().isBlank()
+                                    ? "" : " → " + step.getDetail())
+                                    + " (" + step.getDurationMs() + " ms)");
+                        }
                     }
                     String shot = result.getScreenshotPath() == null || result.getScreenshotPath().isBlank()
                             ? "—"
@@ -412,34 +422,7 @@ public class AutomationPanel extends JPanel {
     }
 
     private void showSmokeDialog(SmokeTestResultDto result) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("Project : ").append(result.getProjectName()).append('\n');
-        sb.append("Website : ").append(result.getWebsiteUrl()).append('\n');
-        sb.append("Status  : ").append(result.getStatus()).append('\n');
-        sb.append("Duration: ").append(result.getDurationMs()).append(" ms\n");
-        sb.append("Message : ").append(result.getMessage()).append("\n\n");
-        sb.append("Steps:\n");
-        for (SmokeTestResultDto.Step step : result.getSteps()) {
-            sb.append(" - [").append(step.getStatus()).append("] ")
-                    .append(step.getAction()).append(" · ")
-                    .append(step.getDescription());
-            if (step.getDetail() != null && !step.getDetail().isBlank()) {
-                sb.append(" → ").append(step.getDetail());
-            }
-            sb.append(" (").append(step.getDurationMs()).append(" ms)\n");
-        }
-        if (result.getScreenshotPath() != null && !result.getScreenshotPath().isBlank()) {
-            sb.append("\nScreenshot: ").append(result.getScreenshotPath()).append('\n');
-        } else {
-            sb.append("\nScreenshot: (none)\n");
-        }
-
-        JOptionPane.showMessageDialog(
-                this,
-                sb.toString(),
-                "Smoke Test Result — " + result.getStatus(),
-                "PASSED".equals(result.getStatus()) ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.ERROR_MESSAGE
-        );
+        SmokeTestResultWindow.show(this, result);
     }
 
     private void loadSelectedScript() {

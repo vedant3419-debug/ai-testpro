@@ -25,3 +25,4 @@ public class SmokeTestController {
         return smokeTestService.runForProject(id);
     }
 }
+

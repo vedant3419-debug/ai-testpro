@@ -4,10 +4,13 @@ import com.aitestpro.desktop.api.BackendApiClient;
 import com.aitestpro.desktop.api.BackendStatus;
 import com.aitestpro.desktop.api.HealthCheckResult;
 import com.aitestpro.desktop.ui.theme.AppColors;
+import com.aitestpro.desktop.ui.theme.ThemeManager;
+import com.aitestpro.desktop.ui.theme.ThemeMode;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -15,6 +18,7 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
+import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
@@ -28,8 +32,8 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 
 /**
- * Settings screen — connection and preference controls (demo persistence in-memory).
- * Secrets are not written into the project source tree.
+ * Settings screen — appearance (theme) + connection preferences.
+ * Theme preference is persisted via Java Preferences API.
  */
 public class SettingsPanel extends JPanel {
 
@@ -43,15 +47,21 @@ public class SettingsPanel extends JPanel {
     private final JCheckBox keepWindowOnTopBox;
     private final JTextArea statusArea;
     private final JLabel statusLabel;
+    private final JLabel themeHintLabel;
     private final JButton testBackendButton;
     private final JButton saveButton;
+    private final JRadioButton lightThemeRadio;
+    private final JRadioButton darkThemeRadio;
+    private final JRadioButton systemThemeRadio;
+    private boolean applyingThemeUi;
 
     public SettingsPanel() {
         setLayout(new BorderLayout());
         setBackground(AppColors.CONTENT_BG);
         setBorder(BorderFactory.createEmptyBorder(28, 28, 28, 28));
 
-        statusLabel = new JLabel("Settings are local demo values for now");
+        statusLabel = new JLabel("Appearance theme applies instantly");
+        themeHintLabel = new JLabel(" ");
         add(buildHeader(), BorderLayout.NORTH);
 
         backendUrlField = new JTextField("http://localhost:8080");
@@ -63,12 +73,25 @@ public class SettingsPanel extends JPanel {
         dbPasswordField = new JPasswordField();
         keepWindowOnTopBox = new JCheckBox("Keep AI TestPro window always on top while designing", true);
 
+        lightThemeRadio = new JRadioButton(ThemeMode.LIGHT.getLabel());
+        darkThemeRadio = new JRadioButton(ThemeMode.DARK.getLabel());
+        systemThemeRadio = new JRadioButton(ThemeMode.SYSTEM.getLabel());
+        ButtonGroup themeGroup = new ButtonGroup();
+        themeGroup.add(lightThemeRadio);
+        themeGroup.add(darkThemeRadio);
+        themeGroup.add(systemThemeRadio);
+        selectThemeRadio(ThemeManager.getMode());
+
+        lightThemeRadio.addActionListener(e -> onThemeSelected(ThemeMode.LIGHT));
+        darkThemeRadio.addActionListener(e -> onThemeSelected(ThemeMode.DARK));
+        systemThemeRadio.addActionListener(e -> onThemeSelected(ThemeMode.SYSTEM));
+
         statusArea = new JTextArea(8, 50);
         statusArea.setEditable(false);
         statusArea.setLineWrap(true);
         statusArea.setWrapStyleWord(true);
-        statusArea.setText("Use Test Backend Connection to verify Spring Boot health.\n"
-                + "API keys/passwords entered here are not committed to git.");
+        statusArea.setText("Theme changes apply immediately and are remembered after restart.\n"
+                + "Accent color, font size, and density options come next after you approve theme switching.\n");
 
         testBackendButton = new JButton("Test Backend Connection");
         saveButton = new JButton("Save Settings (demo)");
@@ -79,7 +102,23 @@ public class SettingsPanel extends JPanel {
         testBackendButton.addActionListener(e -> testBackend());
         saveButton.addActionListener(e -> saveDemoSettings());
 
-        add(buildBody(), BorderLayout.CENTER);
+        ThemeManager.addListener(mode -> {
+            applyingThemeUi = true;
+            try {
+                selectThemeRadio(mode);
+                setBackground(AppColors.CONTENT_BG);
+                updateThemeHint(mode);
+                statusLabel.setText("Theme: " + mode.getLabel());
+                statusLabel.setForeground(AppColors.TEXT_SECONDARY);
+                saveButton.setBackground(AppColors.ACCENT);
+                repaint();
+            } finally {
+                applyingThemeUi = false;
+            }
+        });
+        updateThemeHint(ThemeManager.getMode());
+
+        add(new JScrollPane(buildBody()), BorderLayout.CENTER);
     }
 
     private JPanel buildHeader() {
@@ -95,7 +134,7 @@ public class SettingsPanel extends JPanel {
         title.setFont(title.getFont().deriveFont(Font.BOLD, 28f));
         title.setForeground(AppColors.TEXT_PRIMARY);
 
-        JLabel subtitle = new JLabel("Backend, database, and AI provider configuration  ·  DEMO STORAGE");
+        JLabel subtitle = new JLabel("Appearance & Personalization  ·  connection preferences");
         subtitle.setFont(subtitle.getFont().deriveFont(14f));
         subtitle.setForeground(AppColors.TEXT_SECONDARY);
         subtitle.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
@@ -127,6 +166,24 @@ public class SettingsPanel extends JPanel {
         gbc.insets = new Insets(0, 0, 8, 0);
 
         int row = 0;
+        row = addSection(fields, gbc, row, "Appearance & Personalization");
+        gbc.gridy = row++;
+        fields.add(label("Theme"), gbc);
+        gbc.gridy = row++;
+        JPanel themeRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 0));
+        themeRow.setOpaque(false);
+        themeRow.add(lightThemeRadio);
+        themeRow.add(darkThemeRadio);
+        themeRow.add(systemThemeRadio);
+        fields.add(themeRow, gbc);
+        gbc.gridy = row++;
+        themeHintLabel.setForeground(AppColors.TEXT_SECONDARY);
+        fields.add(themeHintLabel, gbc);
+        gbc.gridy = row++;
+        JLabel comingSoon = new JLabel("Next after review: accent color, text size, density, sidebar layout.");
+        comingSoon.setForeground(AppColors.WARNING);
+        fields.add(comingSoon, gbc);
+
         row = addSection(fields, gbc, row, "Backend API");
         row = addField(fields, gbc, row, "Backend URL", backendUrlField);
         row = addSection(fields, gbc, row, "AI Provider");
@@ -155,6 +212,36 @@ public class SettingsPanel extends JPanel {
         card.add(fields, BorderLayout.CENTER);
         card.add(buttons, BorderLayout.SOUTH);
         return card;
+    }
+
+    private void onThemeSelected(ThemeMode mode) {
+        if (applyingThemeUi) {
+            return;
+        }
+        ThemeManager.setMode(mode);
+        statusArea.append("Applied theme: " + mode.getLabel()
+                + (ThemeManager.isDark() ? " (dark effective)\n" : " (light effective)\n"));
+        statusLabel.setText("Theme applied · " + mode.getLabel());
+        statusLabel.setForeground(AppColors.SUCCESS);
+    }
+
+    private void selectThemeRadio(ThemeMode mode) {
+        switch (mode) {
+            case DARK -> darkThemeRadio.setSelected(true);
+            case SYSTEM -> systemThemeRadio.setSelected(true);
+            default -> lightThemeRadio.setSelected(true);
+        }
+    }
+
+    private void updateThemeHint(ThemeMode mode) {
+        if (mode == ThemeMode.SYSTEM) {
+            themeHintLabel.setText("System Default → currently using "
+                    + (ThemeManager.isDark() ? "Dark" : "Light")
+                    + " (OS detection with Light fallback).");
+        } else {
+            themeHintLabel.setText("Saved preference: " + mode.getLabel() + " · applies to all open windows.");
+        }
+        themeHintLabel.setForeground(AppColors.TEXT_SECONDARY);
     }
 
     private int addSection(JPanel fields, GridBagConstraints gbc, int row, String title) {
@@ -225,34 +312,23 @@ public class SettingsPanel extends JPanel {
 
     private void saveDemoSettings() {
         statusArea.setText("""
-                DEMO SETTINGS SAVED IN MEMORY
-                -----------------------------
+                DEMO CONNECTION SETTINGS (in-memory)
+                ------------------------------------
                 Backend URL : %s
                 AI Provider : %s
-                AI API key  : %s
-                DB Host     : %s
-                DB Name     : %s
-                DB User     : %s
-                DB Password : %s
+                Theme       : %s (persisted via Preferences)
                 Always on top: %s
-
-                Note: values are not written into the git project.
-                Later we will store non-secret prefs safely and read secrets from env vars.
                 """.formatted(
                 backendUrlField.getText().trim(),
                 aiProviderCombo.getSelectedItem(),
-                aiApiKeyField.getPassword().length == 0 ? "(empty)" : "********",
-                dbHostField.getText().trim(),
-                dbNameField.getText().trim(),
-                dbUserField.getText().trim(),
-                dbPasswordField.getPassword().length == 0 ? "(empty)" : "********",
+                ThemeManager.getMode().getLabel(),
                 keepWindowOnTopBox.isSelected()
         ));
-        statusLabel.setText("Demo settings saved");
+        statusLabel.setText("Demo settings noted");
         statusLabel.setForeground(AppColors.SUCCESS);
         JOptionPane.showMessageDialog(
                 this,
-                "Settings saved in memory for this session (demo).\nSecrets were not written to project files.",
+                "Theme is already saved automatically.\nConnection fields remain demo/in-memory for now.",
                 "Saved",
                 JOptionPane.INFORMATION_MESSAGE
         );

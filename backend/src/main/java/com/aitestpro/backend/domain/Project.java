@@ -20,7 +20,7 @@ public class Project extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @Column(name = "website_url", length = 500)
+    @Column(name = "website_url", length = 2048)
     private String websiteUrl;
 
     @Enumerated(EnumType.STRING)

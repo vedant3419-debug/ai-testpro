@@ -12,7 +12,7 @@ public class UpdateProjectRequest {
     @Size(max = 5000)
     private String description;
 
-    @Size(max = 500)
+    @Size(max = 2048)
     private String websiteUrl;
 
     public String getName() {

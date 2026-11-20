@@ -138,9 +138,18 @@ public class BackendApiClient {
     }
 
     public SmokeTestResultDto runSmokeTest(long projectId) throws ApiException {
-        // Selenium runs can take a while
-        JsonNode response = sendJson("POST", "/api/projects/" + projectId + "/smoke-test", "", 200, Duration.ofSeconds(120));
+        // Selenium smoke pack can take a while (open + soft checks)
+        JsonNode response = sendJson("POST", "/api/projects/" + projectId + "/smoke-test", "", 200, Duration.ofSeconds(180));
+        return mapSmokeResult(response);
+    }
+
+    public SmokeTestResultDto getSmokeRun(long runId) throws ApiException {
+        return mapSmokeResult(getJson("/api/smoke-runs/" + runId));
+    }
+
+    private SmokeTestResultDto mapSmokeResult(JsonNode response) {
         SmokeTestResultDto result = new SmokeTestResultDto();
+        result.setRunId(response.hasNonNull("runId") ? response.get("runId").asLong() : null);
         result.setProjectId(response.path("projectId").asLong());
         result.setProjectName(response.path("projectName").asText());
         result.setWebsiteUrl(response.path("websiteUrl").asText());
@@ -148,6 +157,28 @@ public class BackendApiClient {
         result.setDurationMs(response.path("durationMs").asLong());
         result.setScreenshotPath(response.hasNonNull("screenshotPath") ? response.get("screenshotPath").asText() : null);
         result.setMessage(response.path("message").asText());
+        result.setExecutedAt(response.path("executedAt").asText(""));
+        result.setTotalTests(response.path("totalTests").asInt(0));
+        result.setPassedCount(response.path("passedCount").asInt(0));
+        result.setFailedCount(response.path("failedCount").asInt(0));
+        result.setSkippedCount(response.path("skippedCount").asInt(0));
+        result.setBlockedCount(response.path("blockedCount").asInt(0));
+
+        List<SmokeTestResultDto.Case> cases = new ArrayList<>();
+        for (JsonNode caseNode : asArray(response.path("cases"))) {
+            SmokeTestResultDto.Case c = new SmokeTestResultDto.Case();
+            c.setTestId(caseNode.path("testId").asText());
+            c.setScenario(caseNode.path("scenario").asText());
+            c.setExpectedResult(caseNode.path("expectedResult").asText(""));
+            c.setActualResult(caseNode.path("actualResult").asText(""));
+            c.setStatus(caseNode.path("status").asText());
+            c.setDurationMs(caseNode.path("durationMs").asLong());
+            c.setErrorMessage(caseNode.hasNonNull("errorMessage") ? caseNode.get("errorMessage").asText() : null);
+            c.setSortOrder(caseNode.path("sortOrder").asInt(0));
+            cases.add(c);
+        }
+        result.setCases(cases);
+
         List<SmokeTestResultDto.Step> steps = new ArrayList<>();
         for (JsonNode stepNode : asArray(response.path("steps"))) {
             SmokeTestResultDto.Step step = new SmokeTestResultDto.Step();
@@ -160,6 +191,102 @@ public class BackendApiClient {
         }
         result.setSteps(steps);
         return result;
+    }
+
+    public List<TestingSessionDto> listTestingSessions() throws ApiException {
+        JsonNode root = getJson("/api/testing-sessions");
+        List<TestingSessionDto> sessions = new ArrayList<>();
+        for (JsonNode node : asArray(root)) {
+            sessions.add(mapTestingSession(node));
+        }
+        return sessions;
+    }
+
+    public TestingSessionDto createTestingSession(
+            long projectId,
+            String name,
+            String websiteUrl,
+            String startPage,
+            String browser,
+            String instructions,
+            String authorizedScope,
+            long createdByUserId
+    ) throws ApiException {
+        ObjectNode body = objectMapper.createObjectNode();
+        body.put("projectId", projectId);
+        body.put("name", name);
+        body.put("applicationType", "WEBSITE");
+        body.put("websiteUrl", websiteUrl);
+        if (startPage == null || startPage.isBlank()) {
+            body.putNull("startPage");
+        } else {
+            body.put("startPage", startPage);
+        }
+        body.put("browser", browser);
+        body.put("instructions", instructions);
+        body.put("authorizedScope", authorizedScope);
+        body.put("createdByUserId", createdByUserId);
+        JsonNode response = sendJson("POST", "/api/testing-sessions", body.toString(), 201);
+        return mapTestingSession(response);
+    }
+
+    public TestingSessionDto updateTestingSession(
+            long id,
+            String name,
+            String websiteUrl,
+            String startPage,
+            String browser,
+            String instructions,
+            String authorizedScope
+    ) throws ApiException {
+        ObjectNode body = objectMapper.createObjectNode();
+        body.put("name", name);
+        body.put("websiteUrl", websiteUrl);
+        if (startPage == null || startPage.isBlank()) {
+            body.putNull("startPage");
+        } else {
+            body.put("startPage", startPage);
+        }
+        body.put("browser", browser);
+        body.put("instructions", instructions);
+        body.put("authorizedScope", authorizedScope);
+        JsonNode response = sendJson("PUT", "/api/testing-sessions/" + id, body.toString(), 200);
+        return mapTestingSession(response);
+    }
+
+    public TestingSessionDto markSessionReadyForPlan(long id) throws ApiException {
+        JsonNode response = sendJson("POST", "/api/testing-sessions/" + id + "/ready-for-plan", "", 200);
+        return mapTestingSession(response);
+    }
+
+    public TestingSessionDto cancelTestingSession(long id) throws ApiException {
+        JsonNode response = sendJson("POST", "/api/testing-sessions/" + id + "/cancel", "", 200);
+        return mapTestingSession(response);
+    }
+
+    public void deleteTestingSession(long id) throws ApiException {
+        sendJson("DELETE", "/api/testing-sessions/" + id, null, 204);
+    }
+
+    private TestingSessionDto mapTestingSession(JsonNode node) {
+        TestingSessionDto session = new TestingSessionDto();
+        session.setId(node.path("id").asLong());
+        session.setProjectId(node.path("projectId").asLong());
+        session.setProjectName(node.path("projectName").asText(""));
+        session.setName(node.path("name").asText());
+        session.setApplicationType(node.path("applicationType").asText());
+        session.setStatus(node.path("status").asText());
+        session.setWebsiteUrl(node.path("websiteUrl").asText());
+        session.setStartPage(node.hasNonNull("startPage") ? node.get("startPage").asText() : null);
+        session.setEffectiveStartUrl(node.path("effectiveStartUrl").asText(""));
+        session.setBrowser(node.path("browser").asText());
+        session.setInstructions(node.path("instructions").asText(""));
+        session.setAuthorizedScope(node.path("authorizedScope").asText(""));
+        session.setCreatedByUserId(node.path("createdByUserId").asLong());
+        session.setCreatedByUsername(node.path("createdByUsername").asText(""));
+        session.setCreatedAt(node.path("createdAt").asText(""));
+        session.setUpdatedAt(node.path("updatedAt").asText(""));
+        return session;
     }
 
     private ProjectDto mapProject(JsonNode node) {
@@ -258,8 +385,22 @@ public class BackendApiClient {
         String details = response.body();
         try {
             JsonNode error = objectMapper.readTree(details);
-            if (error.has("message")) {
-                details = error.get("message").asText();
+            String message = error.path("message").asText("");
+            StringBuilder sb = new StringBuilder();
+            if (!message.isBlank()) {
+                sb.append(message);
+            }
+            JsonNode detailNode = error.get("details");
+            if (detailNode != null && detailNode.isArray() && !detailNode.isEmpty()) {
+                if (!sb.isEmpty()) {
+                    sb.append('\n');
+                }
+                for (JsonNode item : detailNode) {
+                    sb.append("• ").append(item.asText()).append('\n');
+                }
+            }
+            if (!sb.isEmpty()) {
+                details = sb.toString().trim();
             }
         } catch (Exception ignored) {
             // keep raw body

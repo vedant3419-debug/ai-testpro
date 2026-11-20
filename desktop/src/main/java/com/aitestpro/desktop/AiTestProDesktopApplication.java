@@ -1,10 +1,9 @@
 package com.aitestpro.desktop;
 
 import com.aitestpro.desktop.ui.MainFrame;
-import com.formdev.flatlaf.FlatLightLaf;
+import com.aitestpro.desktop.ui.theme.ThemeManager;
 
 import javax.swing.SwingUtilities;
-import javax.swing.UIManager;
 
 /**
  * Entry point for the AI TestPro Swing desktop client.
@@ -15,11 +14,8 @@ public final class AiTestProDesktopApplication {
     }
 
     public static void main(String[] args) {
-        FlatLightLaf.setup();
-        UIManager.put("Component.arc", 10);
-        UIManager.put("Button.arc", 10);
-        UIManager.put("TextComponent.arc", 10);
-        UIManager.put("ScrollBar.width", 12);
+        // Apply saved theme before any window is created
+        ThemeManager.installAtStartup();
 
         SwingUtilities.invokeLater(() -> {
             MainFrame frame = new MainFrame();

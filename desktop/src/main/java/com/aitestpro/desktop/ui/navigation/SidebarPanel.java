@@ -53,7 +53,7 @@ public class SidebarPanel extends JPanel {
 
         add(Box.createVerticalGlue());
 
-        JLabel hint = new JLabel("<html>Demo UI — approve each<br>screen before we continue</html>");
+        JLabel hint = new JLabel("<html>Website sessions live<br>Approve each phase</html>");
         hint.setForeground(AppColors.SIDEBAR_MUTED);
         hint.setFont(hint.getFont().deriveFont(11f));
         hint.setAlignmentX(LEFT_ALIGNMENT);
