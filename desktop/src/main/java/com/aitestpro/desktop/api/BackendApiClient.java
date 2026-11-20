@@ -133,8 +133,56 @@ public class BackendApiClient {
         return mapProject(response);
     }
 
+    public ProjectDto softDeleteProject(long id, long deletedByUserId) throws ApiException {
+        ObjectNode body = objectMapper.createObjectNode();
+        body.put("deletedByUserId", deletedByUserId);
+        JsonNode response = sendJson("DELETE", "/api/projects/" + id, body.toString(), 200);
+        return mapProject(response);
+    }
+
+    /** @deprecated use softDeleteProject */
+    @Deprecated
     public void deleteProject(long id) throws ApiException {
-        sendJson("DELETE", "/api/projects/" + id, null, 204);
+        softDeleteProject(id, 1L);
+    }
+
+    public List<ProjectDto> listDeletedProjects() throws ApiException {
+        JsonNode root = getJson("/api/projects/deleted");
+        List<ProjectDto> projects = new ArrayList<>();
+        for (JsonNode node : asArray(root)) {
+            projects.add(mapProject(node));
+        }
+        return projects;
+    }
+
+    public ProjectDto restoreProject(long id) throws ApiException {
+        JsonNode response = sendJson("POST", "/api/projects/" + id + "/restore", "", 200);
+        return mapProject(response);
+    }
+
+    public void permanentDeleteProject(long id, long confirmedByUserId, String confirmName, boolean confirmCascade)
+            throws ApiException {
+        ObjectNode body = objectMapper.createObjectNode();
+        body.put("confirmedByUserId", confirmedByUserId);
+        body.put("confirmName", confirmName);
+        body.put("confirmCascade", confirmCascade);
+        sendJson("DELETE", "/api/projects/" + id + "/permanent", body.toString(), 204);
+    }
+
+    public JsonNode verifyProjectInMysql(long id) throws ApiException {
+        return getJson("/api/projects/" + id + "/verify");
+    }
+
+    public JsonNode getProjectRelatedCounts(long id) throws ApiException {
+        return getJson("/api/projects/" + id + "/related-counts");
+    }
+
+    public JsonNode getDatabaseVerification() throws ApiException {
+        return getJson("/api/data-management/verification");
+    }
+
+    public JsonNode listDataOperations() throws ApiException {
+        return getJson("/api/data-management/operations");
     }
 
     public SmokeTestResultDto runSmokeTest(long projectId) throws ApiException {
@@ -300,6 +348,9 @@ public class BackendApiClient {
         project.setCreatedByUsername(node.path("createdByUsername").asText(""));
         project.setCreatedAt(node.path("createdAt").asText(""));
         project.setUpdatedAt(node.path("updatedAt").asText(""));
+        project.setDeleted(node.path("deleted").asBoolean(false));
+        project.setDeletedAt(node.hasNonNull("deletedAt") ? node.get("deletedAt").asText() : null);
+        project.setDeletedByUsername(node.path("deletedByUsername").asText(""));
         return project;
     }
 
@@ -353,7 +404,12 @@ public class BackendApiClient {
                 builder.header("Content-Type", "application/json");
                 builder.PUT(HttpRequest.BodyPublishers.ofString(jsonBody == null ? "{}" : jsonBody));
             } else if ("DELETE".equals(method)) {
-                builder.DELETE();
+                if (jsonBody == null || jsonBody.isBlank()) {
+                    builder.DELETE();
+                } else {
+                    builder.header("Content-Type", "application/json");
+                    builder.method("DELETE", HttpRequest.BodyPublishers.ofString(jsonBody));
+                }
             } else {
                 throw new ApiException("Unsupported method: " + method);
             }

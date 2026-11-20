@@ -16,6 +16,9 @@ public class ProjectDto {
     private String updatedAt;
     private int memberCount;
     private int requirementCount;
+    private boolean deleted;
+    private String deletedAt;
+    private String deletedByUsername;
 
     public Long getId() {
         return id;
@@ -103,5 +106,29 @@ public class ProjectDto {
 
     public void setRequirementCount(int requirementCount) {
         this.requirementCount = requirementCount;
+    }
+
+    public boolean isDeleted() {
+        return deleted;
+    }
+
+    public void setDeleted(boolean deleted) {
+        this.deleted = deleted;
+    }
+
+    public String getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(String deletedAt) {
+        this.deletedAt = deletedAt;
+    }
+
+    public String getDeletedByUsername() {
+        return deletedByUsername;
+    }
+
+    public void setDeletedByUsername(String deletedByUsername) {
+        this.deletedByUsername = deletedByUsername;
     }
 }

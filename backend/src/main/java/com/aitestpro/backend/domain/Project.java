@@ -14,7 +14,7 @@ import jakarta.persistence.Table;
 @Table(name = "projects")
 public class Project extends BaseEntity {
 
-    @Column(nullable = false, unique = true, length = 150)
+    @Column(nullable = false, length = 150)
     private String name;
 
     @Column(columnDefinition = "TEXT")
@@ -30,6 +30,13 @@ public class Project extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "created_by_id", nullable = false)
     private User createdBy;
+
+    @Column(name = "deleted_at")
+    private java.time.Instant deletedAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "deleted_by_id")
+    private User deletedBy;
 
     protected Project() {
     }
@@ -78,7 +85,29 @@ public class Project extends BaseEntity {
         return createdBy;
     }
 
+    public java.time.Instant getDeletedAt() {
+        return deletedAt;
+    }
+
+    public User getDeletedBy() {
+        return deletedBy;
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
     public void archive() {
         this.status = ProjectStatus.ARCHIVED;
+    }
+
+    public void softDelete(User deletedByUser) {
+        this.deletedAt = java.time.Instant.now();
+        this.deletedBy = deletedByUser;
+    }
+
+    public void restore() {
+        this.deletedAt = null;
+        this.deletedBy = null;
     }
 }

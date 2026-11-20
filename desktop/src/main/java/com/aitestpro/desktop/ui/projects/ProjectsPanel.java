@@ -55,6 +55,7 @@ public class ProjectsPanel extends JPanel {
     private final JButton saveButton;
     private final JButton archiveButton;
     private final JButton deleteButton;
+    private final JButton verifyButton;
     private final JButton openWebsiteButton;
     private final JButton smokeTestButton;
 
@@ -78,7 +79,8 @@ public class ProjectsPanel extends JPanel {
         newButton = new JButton("New Project");
         saveButton = new JButton("Save");
         archiveButton = new JButton("Archive");
-        deleteButton = new JButton("Delete");
+        deleteButton = new JButton("Soft Delete");
+        verifyButton = new JButton("Verify in MySQL");
         openWebsiteButton = new JButton("Open Website");
         smokeTestButton = new JButton("Run Smoke Test on Website");
 
@@ -152,7 +154,8 @@ public class ProjectsPanel extends JPanel {
         newButton.addActionListener(e -> clearFormForCreate());
         saveButton.addActionListener(e -> saveProject());
         archiveButton.addActionListener(e -> archiveSelected());
-        deleteButton.addActionListener(e -> deleteSelected());
+        deleteButton.addActionListener(e -> softDeleteSelected());
+        verifyButton.addActionListener(e -> verifySelected());
         openWebsiteButton.addActionListener(e -> openWebsite());
         smokeTestButton.addActionListener(e -> runSmokeTest());
 
@@ -251,6 +254,7 @@ public class ProjectsPanel extends JPanel {
         buttons.setOpaque(false);
         buttons.add(openWebsiteButton);
         buttons.add(smokeTestButton);
+        buttons.add(verifyButton);
         buttons.add(archiveButton);
         buttons.add(deleteButton);
         buttons.add(saveButton);
@@ -292,6 +296,7 @@ public class ProjectsPanel extends JPanel {
         saveButton.setEnabled(!busy);
         archiveButton.setEnabled(!busy);
         deleteButton.setEnabled(!busy);
+        verifyButton.setEnabled(!busy);
         openWebsiteButton.setEnabled(!busy);
         smokeTestButton.setEnabled(!busy);
     }
@@ -475,27 +480,33 @@ public class ProjectsPanel extends JPanel {
         worker.execute();
     }
 
-    private void deleteSelected() {
+    private void softDeleteSelected() {
         if (selectedProjectId == null) {
-            JOptionPane.showMessageDialog(this, "Select a project first.", "Delete", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Select a project first.", "Soft Delete", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (currentUserId == null) {
+            JOptionPane.showMessageDialog(this, "No backend user available for audit.", "Soft Delete", JOptionPane.WARNING_MESSAGE);
             return;
         }
         int confirm = JOptionPane.showConfirmDialog(
                 this,
-                "Delete project #" + selectedProjectId + " from MySQL?\nThis cannot be undone.",
-                "Confirm delete",
+                "Move project #" + selectedProjectId + " to the Recycle Bin?\n"
+                        + "It stays in MySQL and can be restored from Data Management.",
+                "Confirm soft delete",
                 JOptionPane.YES_NO_OPTION
         );
         if (confirm != JOptionPane.YES_OPTION) {
             return;
         }
         setBusy(true);
-        formHint.setText("Deleting project...");
+        formHint.setText("Soft-deleting project...");
         Long id = selectedProjectId;
+        Long actorId = currentUserId;
         SwingWorker<Void, Void> worker = new SwingWorker<>() {
             @Override
             protected Void doInBackground() throws Exception {
-                apiClient.deleteProject(id);
+                apiClient.softDeleteProject(id, actorId);
                 return null;
             }
 
@@ -504,12 +515,62 @@ public class ProjectsPanel extends JPanel {
                 try {
                     get();
                     selectedProjectId = null;
-                    formHint.setText("Deleted project #" + id);
+                    formHint.setText("Moved project #" + id + " to Recycle Bin");
                     reloadFromBackend();
                 } catch (Exception ex) {
                     setBusy(false);
-                    formHint.setText("Delete failed");
-                    JOptionPane.showMessageDialog(ProjectsPanel.this, rootMessage(ex), "Delete failed", JOptionPane.ERROR_MESSAGE);
+                    formHint.setText("Soft delete failed");
+                    JOptionPane.showMessageDialog(ProjectsPanel.this, rootMessage(ex), "Soft delete failed", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        };
+        worker.execute();
+    }
+
+    private void verifySelected() {
+        if (selectedProjectId == null) {
+            JOptionPane.showMessageDialog(this, "Select a project first.", "Verify", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        setBusy(true);
+        formHint.setText("Verifying project in MySQL...");
+        Long id = selectedProjectId;
+        SwingWorker<com.fasterxml.jackson.databind.JsonNode, Void> worker = new SwingWorker<>() {
+            @Override
+            protected com.fasterxml.jackson.databind.JsonNode doInBackground() throws Exception {
+                return apiClient.verifyProjectInMysql(id);
+            }
+
+            @Override
+            protected void done() {
+                setBusy(false);
+                try {
+                    com.fasterxml.jackson.databind.JsonNode result = get();
+                    boolean exists = result.path("exists").asBoolean(false);
+                    String status = result.path("deletionStatus").asText("UNKNOWN");
+                    String db = result.path("databaseName").asText("?");
+                    StringBuilder msg = new StringBuilder();
+                    msg.append("Database: ").append(db).append('\n');
+                    msg.append("Table: ").append(result.path("tableName").asText("projects")).append('\n');
+                    msg.append("Exists: ").append(exists).append('\n');
+                    msg.append("Status: ").append(status).append('\n');
+                    if (exists && result.has("record")) {
+                        var record = result.get("record");
+                        msg.append("ID: ").append(record.path("id").asText()).append('\n');
+                        msg.append("Name: ").append(record.path("name").asText()).append('\n');
+                        msg.append("Website: ").append(record.path("websiteUrl").asText("—")).append('\n');
+                        msg.append("Updated: ").append(record.path("updatedAt").asText(""));
+                    }
+                    formHint.setText("Verified #" + id + " · " + status);
+                    JOptionPane.showMessageDialog(
+                            ProjectsPanel.this,
+                            msg.toString(),
+                            "MySQL verification",
+                            JOptionPane.INFORMATION_MESSAGE
+                    );
+                } catch (Exception ex) {
+                    formHint.setText("Verify failed");
+                    JOptionPane.showMessageDialog(ProjectsPanel.this, rootMessage(ex), "Verify failed", JOptionPane.ERROR_MESSAGE);
                 }
             }
         };

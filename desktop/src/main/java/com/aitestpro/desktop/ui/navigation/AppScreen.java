@@ -14,6 +14,7 @@ public enum AppScreen {
     AUTOMATION("Automation", true),
     BUGS("Bug Tracking", true),
     REPORTS("Reports", true),
+    DATA_MANAGEMENT("Data Management", true),
     SETTINGS("Settings", true);
 
     private final String label;

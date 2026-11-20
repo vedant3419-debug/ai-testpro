@@ -13,4 +13,6 @@ public interface TestingSessionRepository extends JpaRepository<TestingSession, 
     List<TestingSession> findByProjectIdOrderByCreatedAtDesc(Long projectId);
 
     List<TestingSession> findByStatusOrderByCreatedAtDesc(TestingSessionStatus status);
+
+    long countByProjectId(Long projectId);
 }

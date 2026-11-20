@@ -5,6 +5,7 @@ import com.aitestpro.desktop.ui.aigenerator.AiGeneratorPanel;
 import com.aitestpro.desktop.ui.automation.AutomationPanel;
 import com.aitestpro.desktop.ui.bugs.BugsPanel;
 import com.aitestpro.desktop.ui.dashboard.DashboardPanel;
+import com.aitestpro.desktop.ui.datamanagement.DataManagementPanel;
 import com.aitestpro.desktop.ui.navigation.AppScreen;
 import com.aitestpro.desktop.ui.navigation.SidebarPanel;
 import com.aitestpro.desktop.ui.projects.ProjectsPanel;
@@ -36,7 +37,7 @@ public class MainFrame extends JFrame {
     private final JPanel contentHost;
     private final CardLayout cardLayout = new CardLayout();
     private final Map<AppScreen, JPanel> screens = new EnumMap<>(AppScreen.class);
-    private AppScreen currentScreen = AppScreen.SETTINGS;
+    private AppScreen currentScreen = AppScreen.DATA_MANAGEMENT;
 
     public MainFrame() {
         super("AI TestPro");
@@ -60,6 +61,7 @@ public class MainFrame extends JFrame {
         screens.put(AppScreen.AUTOMATION, new AutomationPanel(apiClient));
         screens.put(AppScreen.BUGS, new BugsPanel());
         screens.put(AppScreen.REPORTS, new ReportsPanel());
+        screens.put(AppScreen.DATA_MANAGEMENT, new DataManagementPanel(apiClient));
         screens.put(AppScreen.SETTINGS, new SettingsPanel());
 
         for (Map.Entry<AppScreen, JPanel> entry : screens.entrySet()) {
@@ -78,7 +80,7 @@ public class MainFrame extends JFrame {
             repaint();
         });
 
-        showScreen(AppScreen.SETTINGS);
+        showScreen(AppScreen.DATA_MANAGEMENT);
         pack();
         setExtendedState(getExtendedState() | JFrame.MAXIMIZED_BOTH);
     }

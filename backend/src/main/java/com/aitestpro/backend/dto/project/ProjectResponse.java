@@ -16,6 +16,10 @@ public class ProjectResponse {
     private final String createdByUsername;
     private final Instant createdAt;
     private final Instant updatedAt;
+    private final boolean deleted;
+    private final Instant deletedAt;
+    private final Long deletedByUserId;
+    private final String deletedByUsername;
 
     private ProjectResponse(
             Long id,
@@ -26,7 +30,11 @@ public class ProjectResponse {
             Long createdByUserId,
             String createdByUsername,
             Instant createdAt,
-            Instant updatedAt
+            Instant updatedAt,
+            boolean deleted,
+            Instant deletedAt,
+            Long deletedByUserId,
+            String deletedByUsername
     ) {
         this.id = id;
         this.name = name;
@@ -37,9 +45,15 @@ public class ProjectResponse {
         this.createdByUsername = createdByUsername;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
+        this.deleted = deleted;
+        this.deletedAt = deletedAt;
+        this.deletedByUserId = deletedByUserId;
+        this.deletedByUsername = deletedByUsername;
     }
 
     public static ProjectResponse from(Project project) {
+        Long deletedById = project.getDeletedBy() == null ? null : project.getDeletedBy().getId();
+        String deletedByName = project.getDeletedBy() == null ? null : project.getDeletedBy().getUsername();
         return new ProjectResponse(
                 project.getId(),
                 project.getName(),
@@ -49,7 +63,11 @@ public class ProjectResponse {
                 project.getCreatedBy().getId(),
                 project.getCreatedBy().getUsername(),
                 project.getCreatedAt(),
-                project.getUpdatedAt()
+                project.getUpdatedAt(),
+                project.isDeleted(),
+                project.getDeletedAt(),
+                deletedById,
+                deletedByName
         );
     }
 
@@ -87,5 +105,21 @@ public class ProjectResponse {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public boolean isDeleted() {
+        return deleted;
+    }
+
+    public Instant getDeletedAt() {
+        return deletedAt;
+    }
+
+    public Long getDeletedByUserId() {
+        return deletedByUserId;
+    }
+
+    public String getDeletedByUsername() {
+        return deletedByUsername;
     }
 }

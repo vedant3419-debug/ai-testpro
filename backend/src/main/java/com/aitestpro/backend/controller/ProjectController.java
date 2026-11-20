@@ -3,8 +3,11 @@ package com.aitestpro.backend.controller;
 import com.aitestpro.backend.domain.enums.ProjectStatus;
 import com.aitestpro.backend.dto.project.AssignMemberRequest;
 import com.aitestpro.backend.dto.project.CreateProjectRequest;
+import com.aitestpro.backend.dto.project.PermanentDeleteProjectRequest;
 import com.aitestpro.backend.dto.project.ProjectMemberResponse;
 import com.aitestpro.backend.dto.project.ProjectResponse;
+import com.aitestpro.backend.dto.project.ProjectVerifyResponse;
+import com.aitestpro.backend.dto.project.SoftDeleteProjectRequest;
 import com.aitestpro.backend.dto.project.UpdateProjectRequest;
 import com.aitestpro.backend.service.ProjectService;
 import jakarta.validation.Valid;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/projects")
@@ -45,9 +49,25 @@ public class ProjectController {
         return projectService.listByStatus(status);
     }
 
+    @GetMapping("/deleted")
+    public List<ProjectResponse> listDeleted() {
+        return projectService.listDeleted();
+    }
+
     @GetMapping("/{id}")
     public ProjectResponse get(@PathVariable Long id) {
         return projectService.getById(id);
+    }
+
+    @GetMapping("/{id}/verify")
+    public ProjectVerifyResponse verify(@PathVariable Long id) {
+        return projectService.verifyInDatabase(id);
+    }
+
+    @GetMapping("/{id}/related-counts")
+    public Map<String, Long> relatedCounts(@PathVariable Long id) {
+        projectService.findAnyProject(id);
+        return projectService.relatedCounts(id);
     }
 
     @PutMapping("/{id}")
@@ -60,9 +80,28 @@ public class ProjectController {
         return projectService.archive(id);
     }
 
+    /**
+     * Soft-delete (recycle bin). Requires deletedByUserId for audit.
+     */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        projectService.delete(id);
+    public ProjectResponse softDelete(
+            @PathVariable Long id,
+            @Valid @RequestBody SoftDeleteProjectRequest request
+    ) {
+        return projectService.softDelete(id, request);
+    }
+
+    @PostMapping("/{id}/restore")
+    public ProjectResponse restore(@PathVariable Long id) {
+        return projectService.restore(id);
+    }
+
+    @DeleteMapping("/{id}/permanent")
+    public ResponseEntity<Void> permanentDelete(
+            @PathVariable Long id,
+            @Valid @RequestBody PermanentDeleteProjectRequest request
+    ) {
+        projectService.permanentDelete(id, request);
         return ResponseEntity.noContent().build();
     }
 

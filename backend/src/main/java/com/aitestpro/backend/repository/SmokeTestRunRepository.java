@@ -8,4 +8,6 @@ import java.util.List;
 public interface SmokeTestRunRepository extends JpaRepository<SmokeTestRun, Long> {
 
     List<SmokeTestRun> findByProjectIdOrderByExecutedAtDesc(Long projectId);
+
+    long countByProjectId(Long projectId);
 }
