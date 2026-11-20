@@ -10,6 +10,7 @@ public class ProjectResponse {
     private final Long id;
     private final String name;
     private final String description;
+    private final String websiteUrl;
     private final ProjectStatus status;
     private final Long createdByUserId;
     private final String createdByUsername;
@@ -20,6 +21,7 @@ public class ProjectResponse {
             Long id,
             String name,
             String description,
+            String websiteUrl,
             ProjectStatus status,
             Long createdByUserId,
             String createdByUsername,
@@ -29,6 +31,7 @@ public class ProjectResponse {
         this.id = id;
         this.name = name;
         this.description = description;
+        this.websiteUrl = websiteUrl;
         this.status = status;
         this.createdByUserId = createdByUserId;
         this.createdByUsername = createdByUsername;
@@ -41,6 +44,7 @@ public class ProjectResponse {
                 project.getId(),
                 project.getName(),
                 project.getDescription(),
+                project.getWebsiteUrl(),
                 project.getStatus(),
                 project.getCreatedBy().getId(),
                 project.getCreatedBy().getUsername(),
@@ -59,6 +63,10 @@ public class ProjectResponse {
 
     public String getDescription() {
         return description;
+    }
+
+    public String getWebsiteUrl() {
+        return websiteUrl;
     }
 
     public ProjectStatus getStatus() {

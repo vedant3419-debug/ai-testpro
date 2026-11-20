@@ -13,6 +13,9 @@ public class CreateProjectRequest {
     @Size(max = 5000)
     private String description;
 
+    @Size(max = 500)
+    private String websiteUrl;
+
     @NotNull
     private Long createdByUserId;
 
@@ -30,6 +33,14 @@ public class CreateProjectRequest {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getWebsiteUrl() {
+        return websiteUrl;
+    }
+
+    public void setWebsiteUrl(String websiteUrl) {
+        this.websiteUrl = websiteUrl;
     }
 
     public Long getCreatedByUserId() {

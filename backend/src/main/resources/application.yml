@@ -22,6 +22,12 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: true
 
+aitestpro:
+  automation:
+    headless: true
+    page-load-timeout-seconds: 45
+    screenshots-dir: ${user.home}/.ai-testpro/screenshots
+
 logging:
   level:
     root: INFO

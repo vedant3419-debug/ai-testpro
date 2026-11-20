@@ -1,13 +1,17 @@
 package com.aitestpro.desktop.ui;
 
 import com.aitestpro.desktop.api.BackendApiClient;
-import com.aitestpro.desktop.ui.components.ComingSoonPanel;
+import com.aitestpro.desktop.ui.aigenerator.AiGeneratorPanel;
+import com.aitestpro.desktop.ui.automation.AutomationPanel;
+import com.aitestpro.desktop.ui.bugs.BugsPanel;
 import com.aitestpro.desktop.ui.dashboard.DashboardPanel;
 import com.aitestpro.desktop.ui.navigation.AppScreen;
 import com.aitestpro.desktop.ui.navigation.SidebarPanel;
-import com.aitestpro.desktop.ui.aigenerator.AiGeneratorPanel;
 import com.aitestpro.desktop.ui.projects.ProjectsPanel;
+import com.aitestpro.desktop.ui.reports.ReportsPanel;
 import com.aitestpro.desktop.ui.requirements.RequirementsPanel;
+import com.aitestpro.desktop.ui.settings.SettingsPanel;
+import com.aitestpro.desktop.ui.testcases.TestCasesPanel;
 import com.aitestpro.desktop.ui.theme.AppColors;
 
 import javax.swing.JFrame;
@@ -21,7 +25,7 @@ import java.util.Map;
 
 /**
  * Main application shell: sidebar + content area.
- * Interactive workflow: build and approve one screen at a time.
+ * All primary navigation screens are now available for interactive review.
  */
 public class MainFrame extends JFrame {
 
@@ -46,15 +50,15 @@ public class MainFrame extends JFrame {
         contentHost.setBackground(AppColors.CONTENT_BG);
 
         screens.put(AppScreen.DASHBOARD, new DashboardPanel(apiClient));
-        screens.put(AppScreen.PROJECTS, new ProjectsPanel());
+        screens.put(AppScreen.PROJECTS, new ProjectsPanel(apiClient));
         screens.put(AppScreen.REQUIREMENTS, new RequirementsPanel());
         screens.put(AppScreen.AI_GENERATOR, new AiGeneratorPanel());
-        for (AppScreen screen : AppScreen.values()) {
-            if (screens.containsKey(screen)) {
-                continue;
-            }
-            screens.put(screen, new ComingSoonPanel(screen));
-        }
+        screens.put(AppScreen.TEST_CASES, new TestCasesPanel());
+        screens.put(AppScreen.AUTOMATION, new AutomationPanel(apiClient));
+        screens.put(AppScreen.BUGS, new BugsPanel());
+        screens.put(AppScreen.REPORTS, new ReportsPanel());
+        screens.put(AppScreen.SETTINGS, new SettingsPanel());
+
         for (Map.Entry<AppScreen, JPanel> entry : screens.entrySet()) {
             contentHost.add(entry.getValue(), entry.getKey().name());
         }
@@ -64,7 +68,7 @@ public class MainFrame extends JFrame {
         root.add(contentHost, BorderLayout.CENTER);
         setContentPane(root);
 
-        showScreen(AppScreen.AI_GENERATOR);
+        showScreen(AppScreen.PROJECTS);
         pack();
         setExtendedState(getExtendedState() | JFrame.MAXIMIZED_BOTH);
     }

@@ -12,6 +12,9 @@ public class UpdateProjectRequest {
     @Size(max = 5000)
     private String description;
 
+    @Size(max = 500)
+    private String websiteUrl;
+
     public String getName() {
         return name;
     }
@@ -26,5 +29,13 @@ public class UpdateProjectRequest {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getWebsiteUrl() {
+        return websiteUrl;
+    }
+
+    public void setWebsiteUrl(String websiteUrl) {
+        this.websiteUrl = websiteUrl;
     }
 }

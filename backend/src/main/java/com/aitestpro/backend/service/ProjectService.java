@@ -41,7 +41,12 @@ public class ProjectService {
             throw new BusinessException("Project name already exists: " + request.getName());
         }
         User creator = userService.findUser(request.getCreatedByUserId());
-        Project project = new Project(request.getName().trim(), request.getDescription(), creator);
+        Project project = new Project(
+                request.getName().trim(),
+                request.getDescription(),
+                normalizeUrl(request.getWebsiteUrl()),
+                creator
+        );
         Project saved = projectRepository.save(project);
 
         // Creator is automatically a member
@@ -78,7 +83,23 @@ public class ProjectService {
         }
         project.setName(request.getName().trim());
         project.setDescription(request.getDescription());
+        project.setWebsiteUrl(normalizeUrl(request.getWebsiteUrl()));
         return ProjectResponse.from(project);
+    }
+
+    private String normalizeUrl(String websiteUrl) {
+        if (websiteUrl == null) {
+            return null;
+        }
+        String trimmed = websiteUrl.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        String lower = trimmed.toLowerCase();
+        if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
+            throw new BusinessException("Website URL must start with http:// or https://");
+        }
+        return trimmed;
     }
 
     public ProjectResponse archive(Long id) {

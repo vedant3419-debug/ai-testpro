@@ -9,11 +9,11 @@ public enum AppScreen {
     PROJECTS("Projects", true),
     REQUIREMENTS("Requirements", true),
     AI_GENERATOR("AI Test Generator", true),
-    TEST_CASES("Test Cases", false),
-    AUTOMATION("Automation", false),
-    BUGS("Bug Tracking", false),
-    REPORTS("Reports", false),
-    SETTINGS("Settings", false);
+    TEST_CASES("Test Cases", true),
+    AUTOMATION("Automation", true),
+    BUGS("Bug Tracking", true),
+    REPORTS("Reports", true),
+    SETTINGS("Settings", true);
 
     private final String label;
     private final boolean implemented;

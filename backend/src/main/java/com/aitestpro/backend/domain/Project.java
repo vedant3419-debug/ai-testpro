@@ -20,6 +20,9 @@ public class Project extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    @Column(name = "website_url", length = 500)
+    private String websiteUrl;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private ProjectStatus status = ProjectStatus.ACTIVE;
@@ -31,9 +34,10 @@ public class Project extends BaseEntity {
     protected Project() {
     }
 
-    public Project(String name, String description, User createdBy) {
+    public Project(String name, String description, String websiteUrl, User createdBy) {
         this.name = name;
         this.description = description;
+        this.websiteUrl = websiteUrl;
         this.createdBy = createdBy;
         this.status = ProjectStatus.ACTIVE;
     }
@@ -52,6 +56,14 @@ public class Project extends BaseEntity {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getWebsiteUrl() {
+        return websiteUrl;
+    }
+
+    public void setWebsiteUrl(String websiteUrl) {
+        this.websiteUrl = websiteUrl;
     }
 
     public ProjectStatus getStatus() {

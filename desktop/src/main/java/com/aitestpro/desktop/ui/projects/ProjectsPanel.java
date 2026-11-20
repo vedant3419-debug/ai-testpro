@@ -1,5 +1,10 @@
 package com.aitestpro.desktop.ui.projects;
 
+import com.aitestpro.desktop.api.ApiException;
+import com.aitestpro.desktop.api.BackendApiClient;
+import com.aitestpro.desktop.api.ProjectDto;
+import com.aitestpro.desktop.api.SmokeTestResultDto;
+import com.aitestpro.desktop.api.UserDto;
 import com.aitestpro.desktop.ui.theme.AppColors;
 
 import javax.swing.BorderFactory;
@@ -17,48 +22,69 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.RowFilter;
+import javax.swing.SwingWorker;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Project Management screen — interactive UI with clearly marked demo data.
- * Backend wiring comes later after you approve the layout.
+ * Project Management screen — LIVE data from Spring Boot + MySQL.
  */
 public class ProjectsPanel extends JPanel {
 
+    private final BackendApiClient apiClient;
     private final DefaultTableModel tableModel;
     private final JTable table;
     private final TableRowSorter<DefaultTableModel> sorter;
     private final JTextField searchField;
+    private final JLabel listTitle;
+    private final JButton refreshButton;
+    private final JButton newButton;
+    private final JButton saveButton;
+    private final JButton archiveButton;
+    private final JButton deleteButton;
+    private final JButton openWebsiteButton;
+    private final JButton smokeTestButton;
+
     private JTextField nameField;
+    private JTextField websiteUrlField;
     private JTextArea descriptionArea;
     private JComboBox<String> statusCombo;
     private JLabel formHint;
 
-    public ProjectsPanel() {
+    private final List<ProjectDto> projects = new ArrayList<>();
+    private Long currentUserId;
+    private Long selectedProjectId;
+
+    public ProjectsPanel(BackendApiClient apiClient) {
+        this.apiClient = apiClient;
         setLayout(new BorderLayout(0, 0));
         setBackground(AppColors.CONTENT_BG);
         setBorder(BorderFactory.createEmptyBorder(28, 28, 28, 28));
 
+        refreshButton = new JButton("Refresh");
+        newButton = new JButton("New Project");
+        saveButton = new JButton("Save");
+        archiveButton = new JButton("Archive");
+        deleteButton = new JButton("Delete");
+        openWebsiteButton = new JButton("Open Website");
+        smokeTestButton = new JButton("Run Smoke Test on Website");
+
         add(buildHeader(), BorderLayout.NORTH);
 
-        String[] columns = {"ID", "Project Name", "Status", "Members", "Requirements", "Updated"};
-        Object[][] demoRows = {
-                {"PRJ-001", "Demo Banking App", "ACTIVE", "5", "12", "Today"},
-                {"PRJ-002", "HR Portal", "ACTIVE", "3", "8", "Yesterday"},
-                {"PRJ-003", "Inventory API", "ACTIVE", "4", "6", "2 days ago"},
-                {"PRJ-004", "Legacy Checkout", "ARCHIVED", "2", "15", "Last week"}
-        };
-        tableModel = new DefaultTableModel(demoRows, columns) {
+        String[] columns = {"ID", "Project Name", "Website", "Status", "Members", "Requirements", "Updated"};
+        tableModel = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -84,11 +110,10 @@ public class ProjectsPanel extends JPanel {
 
         JPanel filterRow = new JPanel(new BorderLayout(10, 0));
         filterRow.setOpaque(false);
-        JLabel listTitle = new JLabel("All projects  ·  DEMO DATA");
+        listTitle = new JLabel("All projects  ·  LIVE DATA");
         listTitle.setFont(listTitle.getFont().deriveFont(Font.BOLD, 14f));
         listTitle.setForeground(AppColors.TEXT_PRIMARY);
         searchField = new JTextField();
-        searchField.setToolTipText("Filter projects by name");
         searchField.putClientProperty("JTextField.placeholderText", "Search projects...");
         searchField.getDocument().addDocumentListener(new DocumentListener() {
             @Override
@@ -111,9 +136,7 @@ public class ProjectsPanel extends JPanel {
         listCard.add(filterRow, BorderLayout.NORTH);
         listCard.add(tableScroll, BorderLayout.CENTER);
 
-        JPanel formCard = buildFormCard();
-
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, listCard, formCard);
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, listCard, buildFormCard());
         split.setResizeWeight(0.62);
         split.setBorder(null);
         split.setDividerSize(10);
@@ -124,9 +147,15 @@ public class ProjectsPanel extends JPanel {
                 loadSelectedIntoForm();
             }
         });
-        if (tableModel.getRowCount() > 0) {
-            table.setRowSelectionInterval(0, 0);
-        }
+        refreshButton.addActionListener(e -> reloadFromBackend());
+        newButton.addActionListener(e -> clearFormForCreate());
+        saveButton.addActionListener(e -> saveProject());
+        archiveButton.addActionListener(e -> archiveSelected());
+        deleteButton.addActionListener(e -> deleteSelected());
+        openWebsiteButton.addActionListener(e -> openWebsite());
+        smokeTestButton.addActionListener(e -> runSmokeTest());
+
+        reloadFromBackend();
     }
 
     private JPanel buildHeader() {
@@ -142,7 +171,7 @@ public class ProjectsPanel extends JPanel {
         title.setFont(title.getFont().deriveFont(Font.BOLD, 28f));
         title.setForeground(AppColors.TEXT_PRIMARY);
 
-        JLabel subtitle = new JLabel("Create and manage software projects  ·  DEMO DATA (not saved to MySQL yet)");
+        JLabel subtitle = new JLabel("Create and manage software projects  ·  connected to Spring Boot / MySQL");
         subtitle.setFont(subtitle.getFont().deriveFont(14f));
         subtitle.setForeground(AppColors.TEXT_SECONDARY);
         subtitle.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
@@ -153,11 +182,10 @@ public class ProjectsPanel extends JPanel {
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.setOpaque(false);
-        JButton newButton = new JButton("New Project");
         newButton.setBackground(AppColors.ACCENT);
-        newButton.setForeground(java.awt.Color.WHITE);
+        newButton.setForeground(Color.WHITE);
         newButton.setFocusPainted(false);
-        newButton.addActionListener(e -> clearFormForCreate());
+        actions.add(refreshButton);
         actions.add(newButton);
         header.add(actions, BorderLayout.EAST);
         return header;
@@ -176,7 +204,7 @@ public class ProjectsPanel extends JPanel {
         formTitle.setFont(formTitle.getFont().deriveFont(Font.BOLD, 15f));
         formTitle.setForeground(AppColors.TEXT_PRIMARY);
 
-        formHint = new JLabel("Select a row or click New Project");
+        formHint = new JLabel("Loading from backend...");
         formHint.setForeground(AppColors.TEXT_SECONDARY);
 
         JPanel fields = new JPanel(new GridBagLayout());
@@ -188,16 +216,23 @@ public class ProjectsPanel extends JPanel {
         gbc.insets = new Insets(0, 0, 8, 0);
 
         nameField = new JTextField();
+        websiteUrlField = new JTextField();
+        websiteUrlField.putClientProperty("JTextField.placeholderText", "https://your-test-website.com");
         descriptionArea = new JTextArea(6, 20);
         descriptionArea.setLineWrap(true);
         descriptionArea.setWrapStyleWord(true);
         statusCombo = new JComboBox<>(new String[]{"ACTIVE", "ARCHIVED"});
+        statusCombo.setEnabled(false);
 
         int row = 0;
         gbc.gridy = row++;
         fields.add(label("Project name"), gbc);
         gbc.gridy = row++;
         fields.add(nameField, gbc);
+        gbc.gridy = row++;
+        fields.add(label("Website URL (application under test)"), gbc);
+        gbc.gridy = row++;
+        fields.add(websiteUrlField, gbc);
         gbc.gridy = row++;
         fields.add(label("Description"), gbc);
         gbc.gridy = row++;
@@ -213,12 +248,8 @@ public class ProjectsPanel extends JPanel {
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
-        JButton saveButton = new JButton("Save (demo)");
-        JButton archiveButton = new JButton("Archive (demo)");
-        JButton deleteButton = new JButton("Delete (demo)");
-        saveButton.addActionListener(e -> saveDemoProject());
-        archiveButton.addActionListener(e -> archiveSelected());
-        deleteButton.addActionListener(e -> deleteSelected());
+        buttons.add(openWebsiteButton);
+        buttons.add(smokeTestButton);
         buttons.add(archiveButton);
         buttons.add(deleteButton);
         buttons.add(saveButton);
@@ -254,12 +285,86 @@ public class ProjectsPanel extends JPanel {
         }
     }
 
+    private void setBusy(boolean busy) {
+        refreshButton.setEnabled(!busy);
+        newButton.setEnabled(!busy);
+        saveButton.setEnabled(!busy);
+        archiveButton.setEnabled(!busy);
+        deleteButton.setEnabled(!busy);
+        openWebsiteButton.setEnabled(!busy);
+        smokeTestButton.setEnabled(!busy);
+    }
+
+    private void reloadFromBackend() {
+        setBusy(true);
+        formHint.setText("Loading projects from backend...");
+        SwingWorker<LoadResult, Void> worker = new SwingWorker<>() {
+            @Override
+            protected LoadResult doInBackground() throws Exception {
+                List<UserDto> users = apiClient.listUsers();
+                List<ProjectDto> loaded = apiClient.listProjects();
+                return new LoadResult(users, loaded);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    LoadResult result = get();
+                    if (result.users().isEmpty()) {
+                        currentUserId = null;
+                        formHint.setText("No users found. Create a user via API first.");
+                    } else {
+                        currentUserId = result.users().getFirst().getId();
+                    }
+                    projects.clear();
+                    projects.addAll(result.projects());
+                    renderTable();
+                    listTitle.setText("All projects  ·  LIVE DATA (" + projects.size() + ")");
+                    formHint.setText("Loaded " + projects.size() + " project(s) from MySQL");
+                    if (!projects.isEmpty()) {
+                        table.setRowSelectionInterval(0, 0);
+                    } else {
+                        clearFormForCreate();
+                    }
+                } catch (Exception ex) {
+                    formHint.setText("Failed to load projects");
+                    JOptionPane.showMessageDialog(
+                            ProjectsPanel.this,
+                            rootMessage(ex),
+                            "Load failed",
+                            JOptionPane.ERROR_MESSAGE
+                    );
+                } finally {
+                    setBusy(false);
+                }
+            }
+        };
+        worker.execute();
+    }
+
+    private void renderTable() {
+        tableModel.setRowCount(0);
+        for (ProjectDto project : projects) {
+            tableModel.addRow(new Object[]{
+                    project.getId(),
+                    project.getName(),
+                    blankToDash(project.getWebsiteUrl()),
+                    project.getStatus(),
+                    project.getMemberCount(),
+                    project.getRequirementCount(),
+                    project.getUpdatedAt()
+            });
+        }
+    }
+
     private void clearFormForCreate() {
         table.clearSelection();
+        selectedProjectId = null;
         nameField.setText("");
+        websiteUrlField.setText("");
         descriptionArea.setText("");
         statusCombo.setSelectedItem("ACTIVE");
-        formHint.setText("Creating new demo project — click Save");
+        formHint.setText("Creating new project — click Save");
         nameField.requestFocusInWindow();
     }
 
@@ -269,76 +374,254 @@ public class ProjectsPanel extends JPanel {
             return;
         }
         int modelRow = table.convertRowIndexToModel(viewRow);
-        nameField.setText(String.valueOf(tableModel.getValueAt(modelRow, 1)));
-        statusCombo.setSelectedItem(String.valueOf(tableModel.getValueAt(modelRow, 2)));
-        descriptionArea.setText("Demo description for " + nameField.getText()
-                + ".\n\nReplace this with real project details later when we connect the API.");
-        formHint.setText("Editing " + tableModel.getValueAt(modelRow, 0) + " (demo)");
+        Long id = ((Number) tableModel.getValueAt(modelRow, 0)).longValue();
+        ProjectDto project = projects.stream()
+                .filter(p -> p.getId().equals(id))
+                .findFirst()
+                .orElse(null);
+        if (project == null) {
+            return;
+        }
+        selectedProjectId = project.getId();
+        nameField.setText(project.getName());
+        websiteUrlField.setText(project.getWebsiteUrl() == null ? "" : project.getWebsiteUrl());
+        descriptionArea.setText(project.getDescription());
+        statusCombo.setSelectedItem(project.getStatus());
+        formHint.setText("Editing project #" + project.getId() + " · by " + project.getCreatedByUsername());
     }
 
-    private void saveDemoProject() {
+    private void saveProject() {
         String name = nameField.getText().trim();
         if (name.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Project name is required.", "Validation", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        int viewRow = table.getSelectedRow();
-        if (viewRow >= 0) {
-            int modelRow = table.convertRowIndexToModel(viewRow);
-            tableModel.setValueAt(name, modelRow, 1);
-            tableModel.setValueAt(statusCombo.getSelectedItem(), modelRow, 2);
-            tableModel.setValueAt("Just now", modelRow, 5);
-            formHint.setText("Demo update saved in the table only");
-        } else {
-            String id = "PRJ-" + String.format("%03d", tableModel.getRowCount() + 1);
-            tableModel.addRow(new Object[]{
-                    id,
-                    name,
-                    statusCombo.getSelectedItem(),
-                    "1",
-                    "0",
-                    "Just now"
-            });
-            int last = tableModel.getRowCount() - 1;
-            int viewIndex = table.convertRowIndexToView(last);
-            table.setRowSelectionInterval(viewIndex, viewIndex);
-            formHint.setText("Demo project added to the table only");
+        String websiteUrl = websiteUrlField.getText().trim();
+        if (!websiteUrl.isEmpty()
+                && !websiteUrl.toLowerCase().startsWith("http://")
+                && !websiteUrl.toLowerCase().startsWith("https://")) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Website URL must start with http:// or https://",
+                    "Validation",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return;
         }
-        JOptionPane.showMessageDialog(
-                this,
-                "Saved in the UI table (demo).\nNot written to MySQL yet — we will connect the API after you approve this screen.",
-                "Demo save",
-                JOptionPane.INFORMATION_MESSAGE
-        );
+        if (currentUserId == null) {
+            JOptionPane.showMessageDialog(this, "No backend user available to own the project.", "Save blocked", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        setBusy(true);
+        formHint.setText("Saving to backend...");
+        final Long editingId = selectedProjectId;
+        final String description = descriptionArea.getText();
+
+        SwingWorker<ProjectDto, Void> worker = new SwingWorker<>() {
+            @Override
+            protected ProjectDto doInBackground() throws Exception {
+                if (editingId == null) {
+                    return apiClient.createProject(name, description, websiteUrl, currentUserId);
+                }
+                return apiClient.updateProject(editingId, name, description, websiteUrl);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    ProjectDto saved = get();
+                    formHint.setText("Saved project #" + saved.getId());
+                    reloadFromBackend();
+                } catch (Exception ex) {
+                    setBusy(false);
+                    formHint.setText("Save failed");
+                    JOptionPane.showMessageDialog(ProjectsPanel.this, rootMessage(ex), "Save failed", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        };
+        worker.execute();
     }
 
     private void archiveSelected() {
-        int viewRow = table.getSelectedRow();
-        if (viewRow < 0) {
+        if (selectedProjectId == null) {
             JOptionPane.showMessageDialog(this, "Select a project first.", "Archive", JOptionPane.WARNING_MESSAGE);
             return;
         }
-        int modelRow = table.convertRowIndexToModel(viewRow);
-        tableModel.setValueAt("ARCHIVED", modelRow, 2);
-        statusCombo.setSelectedItem("ARCHIVED");
-        tableModel.setValueAt("Just now", modelRow, 5);
+        setBusy(true);
+        formHint.setText("Archiving project...");
+        Long id = selectedProjectId;
+        SwingWorker<Void, Void> worker = new SwingWorker<>() {
+            @Override
+            protected Void doInBackground() throws Exception {
+                apiClient.archiveProject(id);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    formHint.setText("Archived project #" + id);
+                    reloadFromBackend();
+                } catch (Exception ex) {
+                    setBusy(false);
+                    formHint.setText("Archive failed");
+                    JOptionPane.showMessageDialog(ProjectsPanel.this, rootMessage(ex), "Archive failed", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        };
+        worker.execute();
     }
 
     private void deleteSelected() {
-        int viewRow = table.getSelectedRow();
-        if (viewRow < 0) {
+        if (selectedProjectId == null) {
             JOptionPane.showMessageDialog(this, "Select a project first.", "Delete", JOptionPane.WARNING_MESSAGE);
             return;
         }
         int confirm = JOptionPane.showConfirmDialog(
                 this,
-                "Delete this demo row from the table?\n(This does not touch MySQL yet.)",
+                "Delete project #" + selectedProjectId + " from MySQL?\nThis cannot be undone.",
                 "Confirm delete",
                 JOptionPane.YES_NO_OPTION
         );
-        if (confirm == JOptionPane.YES_OPTION) {
-            tableModel.removeRow(table.convertRowIndexToModel(viewRow));
-            clearFormForCreate();
+        if (confirm != JOptionPane.YES_OPTION) {
+            return;
         }
+        setBusy(true);
+        formHint.setText("Deleting project...");
+        Long id = selectedProjectId;
+        SwingWorker<Void, Void> worker = new SwingWorker<>() {
+            @Override
+            protected Void doInBackground() throws Exception {
+                apiClient.deleteProject(id);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    selectedProjectId = null;
+                    formHint.setText("Deleted project #" + id);
+                    reloadFromBackend();
+                } catch (Exception ex) {
+                    setBusy(false);
+                    formHint.setText("Delete failed");
+                    JOptionPane.showMessageDialog(ProjectsPanel.this, rootMessage(ex), "Delete failed", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        };
+        worker.execute();
+    }
+
+    private void openWebsite() {
+        String url = websiteUrlField.getText().trim();
+        if (url.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No website URL set for this project.", "Open Website", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        try {
+            java.awt.Desktop.getDesktop().browse(java.net.URI.create(url));
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Could not open URL: " + ex.getMessage(), "Open Website", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void runSmokeTest() {
+        if (selectedProjectId == null) {
+            JOptionPane.showMessageDialog(this, "Select a project first.", "Smoke Test", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        String url = websiteUrlField.getText().trim();
+        if (url.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Save a website URL first (example: https://www.spicejet.com/).",
+                    "Smoke Test",
+                    JOptionPane.WARNING_MESSAGE
+            );
+            return;
+        }
+
+        setBusy(true);
+        formHint.setText("Running controlled Selenium smoke test...");
+        Long projectId = selectedProjectId;
+
+        SwingWorker<SmokeTestResultDto, Void> worker = new SwingWorker<>() {
+            @Override
+            protected SmokeTestResultDto doInBackground() throws Exception {
+                return apiClient.runSmokeTest(projectId);
+            }
+
+            @Override
+            protected void done() {
+                setBusy(false);
+                try {
+                    SmokeTestResultDto result = get();
+                    formHint.setText("Smoke test " + result.getStatus() + " · " + result.getDurationMs() + " ms");
+                    showSmokeResult(result);
+                } catch (Exception ex) {
+                    formHint.setText("Smoke test failed to start");
+                    JOptionPane.showMessageDialog(
+                            ProjectsPanel.this,
+                            rootMessage(ex),
+                            "Smoke Test Error",
+                            JOptionPane.ERROR_MESSAGE
+                    );
+                }
+            }
+        };
+        worker.execute();
+    }
+
+    private void showSmokeResult(SmokeTestResultDto result) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Project : ").append(result.getProjectName()).append('\n');
+        sb.append("Website : ").append(result.getWebsiteUrl()).append('\n');
+        sb.append("Status  : ").append(result.getStatus()).append('\n');
+        sb.append("Duration: ").append(result.getDurationMs()).append(" ms\n");
+        sb.append("Message : ").append(result.getMessage()).append("\n\n");
+        sb.append("Steps:\n");
+        for (SmokeTestResultDto.Step step : result.getSteps()) {
+            sb.append(" - [").append(step.getStatus()).append("] ")
+                    .append(step.getAction()).append(" · ")
+                    .append(step.getDescription());
+            if (step.getDetail() != null && !step.getDetail().isBlank()) {
+                sb.append(" → ").append(step.getDetail());
+            }
+            sb.append(" (").append(step.getDurationMs()).append(" ms)\n");
+        }
+        if (result.getScreenshotPath() != null && !result.getScreenshotPath().isBlank()) {
+            sb.append("\nScreenshot: ").append(result.getScreenshotPath()).append('\n');
+        } else {
+            sb.append("\nScreenshot: (none)\n");
+        }
+        sb.append("\nNote: only allowlisted actions were used (OPEN/WAIT/ASSERT).");
+
+        JOptionPane.showMessageDialog(
+                this,
+                sb.toString(),
+                "Smoke Test Result — " + result.getStatus(),
+                "PASSED".equals(result.getStatus()) ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.ERROR_MESSAGE
+        );
+    }
+
+    private String blankToDash(String value) {
+        return value == null || value.isBlank() ? "—" : value;
+    }
+
+    private String rootMessage(Exception ex) {
+        Throwable t = ex;
+        while (t.getCause() != null) {
+            t = t.getCause();
+        }
+        if (t instanceof ApiException apiEx) {
+            return apiEx.getMessage();
+        }
+        return t.getMessage() == null ? ex.toString() : t.getMessage();
+    }
+
+    private record LoadResult(List<UserDto> users, List<ProjectDto> projects) {
     }
 }
