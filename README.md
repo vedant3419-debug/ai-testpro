@@ -1,133 +1,128 @@
 # AI TestPro
 
-AI-Powered Test Case Generation and Software Testing Automation Platform.
+Desktop QA toolkit for college and lab demos: manage projects, generate and run test cases, log bugs, retest, and export PDF reports — with email or SMS one-time-password sign-in.
 
-**Current status:** Phase 1 + Phase 2 complete.
+**Typical flow:** Create project → add or generate test cases → run tests → report a bug → retest → export PDF.
 
-- Phase 1: Maven multi-module skeleton, Spring Boot + Swing health check
-- Phase 2: Flyway schema, JPA entities, repositories, and CRUD REST APIs for users, projects, and requirements
+## Features
 
-## Stack
+- Swing desktop client with role-aware navigation (QA Tester / Developer)
+- Spring Boot REST API with Flyway-managed MySQL schema
+- Sign-up / login with **email OTP** or **SMS OTP** (Twilio)
+- Projects, requirements, test cases, test runs, bugs, retests
+- Daily execution reports, Connect workspace launcher + team chat
+- Learn hub, dashboard analytics, and PDF smoke / run reports
+- Optional OpenAI-compatible AI test-case generation (`AI_PROVIDER=builtin` works offline)
+
+## Tech stack
 
 | Layer | Technology |
 |-------|------------|
-| Language | Java 21 |
-| Backend | Spring Boot 3.4.5 |
-| Desktop | Java Swing + FlatLaf |
-| Database | MySQL |
-| Build | Maven (multi-module) |
-
-## Project structure
-
-```text
-ai-testpro/
-├── pom.xml                 # Parent POM (modules + shared versions)
-├── backend/                # Spring Boot REST API
-│   └── src/main/java/...
-└── desktop/                # Swing desktop client
-    └── src/main/java/...
-```
+| Desktop | Java 21, Swing, FlatLaf |
+| Backend | Spring Boot 3.x, Spring Security, Spring Data JPA |
+| Database | MySQL (`ai_testpro`), Flyway migrations |
+| Auth | BCrypt passwords, Bearer sessions, hashed OTPs |
+| SMS | Twilio (real SMS only — no demo OTP shortcut) |
+| Email | SMTP (e.g. Gmail App Password) or local `mail_outbox` |
+| PDF | Apache PDFBox (desktop) |
 
 ## Prerequisites
 
-- JDK 21 (`JAVA_HOME` should point to JDK 21)
-- Maven 3.9+
-- MySQL Server running locally
+- JDK 21+
+- Apache Maven 3.9+
+- MySQL 8+ (or compatible) listening on `localhost:3306`
+- (Optional) Twilio account for SMS OTP
+- (Optional) Gmail App Password for email OTP
+
+## Configure secrets locally (do not commit)
+
+Secrets are loaded from **environment variables** or a gitignored `.env` file. Committed config only references placeholders.
+
+1. Copy the template:
+
+```powershell
+copy .env.example .env
+```
+
+2. Edit `.env` with your MySQL password, mail settings, and Twilio values.  
+   `.env` is listed in `.gitignore` and must never be committed.
+
+3. Load into the current shell, then start the apps:
+
+```powershell
+.\scripts\load-local-env.ps1
+```
+
+Alternatively set the same names as Windows User environment variables (`DB_PASSWORD`, `TWILIO_*`, `MAIL_*`, …) so every new terminal inherits them.
+
+Example files (safe to commit):
+
+- [`.env.example`](.env.example)
+- [`config/application-local.example.yml`](config/application-local.example.yml)
+- [`docs/OTP_AUTH_SETUP.md`](docs/OTP_AUTH_SETUP.md)
+
+### Required variables
+
+| Variable | Purpose |
+|----------|---------|
+| `DB_USERNAME` / `DB_PASSWORD` | MySQL credentials |
+| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM_NUMBER` | Real SMS OTP |
+| `MAIL_MODE` | `local` (DB outbox) or `smtp` |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_FROM` | When `MAIL_MODE=smtp` |
+| `AI_PROVIDER` | `builtin` (default) or `openai` |
 
 ## Database setup
 
-1. Ensure MySQL is running (Windows service `MySQL2610` on this machine).
-2. Create the database (optional — Spring can also create it via `createDatabaseIfNotExist=true`):
+1. Start MySQL and ensure you can connect as the user in `DB_USERNAME`.
+2. The backend creates / migrates schema `ai_testpro` via Flyway on startup (`createDatabaseIfNotExist=true`).
+3. Inspect tables in MySQL Workbench — see [`MYSQL_WORKBENCH_DEMO.md`](MYSQL_WORKBENCH_DEMO.md).
 
-```sql
-CREATE DATABASE IF NOT EXISTS ai_testpro CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-3. Configure credentials using **one** of these options:
-
-**Option A — environment variables (recommended):**
+## Run
 
 ```powershell
-$env:DB_USERNAME = "root"
-$env:DB_PASSWORD = "your_mysql_password"
-```
+# From the repository root (after load-local-env.ps1 or User env is set)
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"   # adjust if needed
 
-**Option B — local profile file:**
-
-```powershell
-Copy-Item backend\src\main\resources\application-local.yml.example `
-          backend\src\main\resources\application-local.yml
-# Edit application-local.yml and set your password
-```
-
-## Build
-
-```powershell
-cd C:\Users\dines\Projects\ai-testpro
-mvn clean install
-```
-
-## Run backend
-
-```powershell
-# With env vars:
+# Terminal 1 — API (http://localhost:8080)
 mvn -pl backend spring-boot:run
 
-# Or with local profile:
-mvn -pl backend spring-boot:run "-Dspring-boot.run.profiles=local"
-```
-
-Verify in a browser: [http://localhost:8080/api/health](http://localhost:8080/api/health)
-
-Expected JSON when healthy:
-
-```json
-{
-  "status": "UP",
-  "application": "AI TestPro Backend",
-  "database": "UP",
-  "timestamp": "..."
-}
-```
-
-## Run desktop
-
-Keep the backend running, then in a **new** terminal:
-
-```powershell
+# Terminal 2 — desktop UI
 mvn -pl desktop exec:java
 ```
 
-Click **Check Backend Health** in the window.
+### OTP login (short)
 
-## Phase 2 REST APIs
+1. Choose **Tester** or **Developer**.
+2. Continue with **Email** or **Mobile Number**.
+3. Enter password → receive 6-digit OTP (5 minutes, 3 attempts, 60s resend).
+4. Verify → dashboard.
 
-| Method | Path | Purpose |
-|--------|------|---------|
-| POST | `/api/users` | Create user (password stored as BCrypt hash) |
-| GET | `/api/users` | List users |
-| GET | `/api/users/{id}` | Get user |
-| PUT | `/api/users/{id}` | Update user |
-| DELETE | `/api/users/{id}` | Delete user |
-| POST | `/api/projects` | Create project |
-| GET | `/api/projects` | List projects (`?status=ACTIVE`) |
-| GET | `/api/projects/{id}` | Get project |
-| PUT | `/api/projects/{id}` | Update project |
-| POST | `/api/projects/{id}/archive` | Archive project |
-| DELETE | `/api/projects/{id}` | Delete project |
-| GET/POST | `/api/projects/{id}/members` | List / assign members |
-| DELETE | `/api/projects/{id}/members/{userId}` | Remove member |
-| POST | `/api/requirements` | Create requirement |
-| GET | `/api/requirements?projectId=` | List by project |
-| GET | `/api/requirements/{id}` | Get requirement |
-| PUT | `/api/requirements/{id}` | Update + version history |
-| DELETE | `/api/requirements/{id}` | Delete requirement |
-| GET | `/api/requirements/{id}/history` | Requirement history |
+Role comes from MySQL and cannot be switched at login.
 
-## Verification checklist
+## Build / tests
 
-- [x] `mvn clean install` / backend package succeeds
-- [x] Backend starts; Flyway applies `V1__init_schema.sql`
-- [x] `/api/health` returns `"database": "UP"`
-- [x] Desktop health button shows **UP**
-- [x] User / Project / Requirement CRUD verified via API
+```powershell
+mvn -pl backend,desktop -am -DskipTests compile
+mvn -pl backend test
+```
+
+## Project layout
+
+```text
+backend/     Spring Boot API, Flyway SQL, domain & services
+desktop/     Swing client
+config/      Example local profiles (no real secrets)
+docs/        Setup guides
+scripts/     Helper scripts (e.g. load-local-env.ps1)
+```
+
+## Security notes for GitHub upload
+
+- Never commit `.env`, `application-local.yml`, IDE launch configs with passwords, or API keys.
+- `backend/src/main/resources/application.yml` must only use `${DB_PASSWORD:}` and `${TWILIO_*}` style placeholders.
+- Before publishing, search the tree for real passwords and tokens; rotate anything that was ever pasted into chat or terminal history.
+- Prefer uploading a clean branch (e.g. `main`) with a clear commit history. See [`docs/SECRETS.md`](docs/SECRETS.md).
+
+## License / course use
+
+Built for academic demonstration of OOP, layered architecture, and end-to-end QA workflows.

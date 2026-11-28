@@ -1,42 +1,82 @@
-# Compiled / build
+# ── Build / compiled ──────────────────────────────────────────────
 target/
+**/target/
 *.class
 *.jar
 *.war
 *.ear
 *.log
+hs_err_pid*
+replay_pid*
 
-# IDE
+# ── IDE / editors ─────────────────────────────────────────────────
 .idea/
 *.iml
 *.ipr
 *.iws
 .vscode/
+.cursor/
+.fleet/
+*.code-workspace
 *.swp
+*~
 .classpath
 .project
 .settings/
+.factorypath
 bin/
 out/
+.nb-gradle/
+*.launch
+.metadata/
+.idea/runConfigurations/
+**/launch.json
+.github/modernize/
 
-# OS
+# ── OS ────────────────────────────────────────────────────────────
 Thumbs.db
 Desktop.ini
 .DS_Store
+$RECYCLE.BIN/
 
-# Secrets / local config
+# ── Secrets / local credentials (NEVER commit) ────────────────────
 .env
-**/application-local.yml
-**/application-secret.yml
+.env.*
+!.env.example
+!**/.env.example
 *.pem
 *.key
+*.p12
+*.jks
+*.keystore
+credentials.json
+**/secrets/
+**/secret/
+**/application-local.yml
+**/application-secret.yml
+**/application-prod.yml
+**/application-*.local.yml
+local.properties
+**/local.properties
 
-# Test / reports
+# ── Local runtime data ────────────────────────────────────────────
+.video-frames/
+screenshots/
+temp/
+tmp/
+*.tmp
+*.bak
+*.orig
+.ai-testpro/
+
+# ── Test / reports / coverage ─────────────────────────────────────
 test-output/
 surefire-reports/
 failsafe-reports/
+**/jacoco/
+coverage/
+*.exec
 
-# Screenshots / temp
-screenshots/
-temp/
-*.tmp
+# ── Misc personal / demo artifacts ────────────────────────────────
+tmp-import-cases.pdf
+*.hprof
