@@ -80,6 +80,11 @@ public final class SmokeTestPdfReport {
         lines.add("## Smoke Test Execution Report");
         lines.add("Project: " + safe(result.getProjectName()));
         lines.add("Website URL: " + safe(result.getWebsiteUrl()));
+        lines.add("Final URL: " + safe(
+                result.getFinalUrl() == null || result.getFinalUrl().isBlank()
+                        ? result.getWebsiteUrl()
+                        : result.getFinalUrl()
+        ));
         lines.add("Run ID: " + (result.getRunId() == null ? "—" : result.getRunId()));
         lines.add("Executed at: " + safe(result.getExecutedAt()));
         lines.add("Report generated: " + generatedAt);

@@ -1,0 +1,2 @@
+ALTER TABLE bug_id_sequence
+    MODIFY COLUMN id INT NOT NULL;

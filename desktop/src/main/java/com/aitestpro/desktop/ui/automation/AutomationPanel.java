@@ -34,53 +34,10 @@ import java.awt.Insets;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
-/**
- * Selenium Automation screen.
- * Live: Run Smoke Test on Project Website (allowlisted actions only).
- * Demo scripts remain for UI walkthrough — never execute arbitrary AI Java.
- */
+/** Selenium smoke-test screen (allowlisted actions only). */
 public class AutomationPanel extends JPanel {
-
-    private static final Map<String, String> DEMO_SCRIPTS = new LinkedHashMap<>();
-
-    static {
-        DEMO_SCRIPTS.put("AUTO-001 · Login happy path", """
-                # Allowlisted automation config (DEMO)
-                browser: chrome
-                baseUrl: https://demo.testpro.local
-                actions:
-                  - open: /login
-                  - type: #username = demo.user
-                  - type: #password = ******
-                  - click: #login-button
-                  - assertText: .welcome contains "Welcome"
-                """);
-        DEMO_SCRIPTS.put("AUTO-002 · Invalid password", """
-                # Allowlisted automation config (DEMO)
-                browser: chrome
-                baseUrl: https://demo.testpro.local
-                actions:
-                  - open: /login
-                  - type: #username = demo.user
-                  - type: #password = wrong
-                  - click: #login-button
-                  - assertText: .error contains "Invalid"
-                """);
-        DEMO_SCRIPTS.put("AUTO-003 · Transfer funds", """
-                # Allowlisted automation config (DEMO)
-                browser: chrome
-                baseUrl: https://demo.testpro.local
-                actions:
-                  - open: /transfers
-                  - type: #amount = 100
-                  - click: #submit-transfer
-                  - assertVisible: .success-banner
-                """);
-    }
 
     private final BackendApiClient apiClient;
     private final JComboBox<String> scriptCombo;
@@ -108,13 +65,15 @@ public class AutomationPanel extends JPanel {
         statusLabel = new JLabel("Ready · controlled Selenium (allowlisted actions only)");
         add(buildHeader(), BorderLayout.NORTH);
 
-        scriptCombo = new JComboBox<>(DEMO_SCRIPTS.keySet().toArray(new String[0]));
-        browserCombo = new JComboBox<>(new String[]{"Chrome (live smoke)", "Chrome (demo)"});
+        scriptCombo = new JComboBox<>(new String[]{"(no scripts yet — add manually later)"});
+        browserCombo = new JComboBox<>(new String[]{"Chrome (live smoke)"});
         projectCombo = new JComboBox<>();
         scriptArea = area(14);
         scriptArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        scriptArea.setText("");
         logArea = area(8);
         logArea.setEditable(false);
+        logArea.setText("");
 
         progressBar = new JProgressBar();
         progressBar.setStringPainted(true);
@@ -124,10 +83,8 @@ public class AutomationPanel extends JPanel {
         generateButton = new JButton("Generate draft (demo)");
         approveButton = new JButton("Approve script (demo)");
         executeButton = new JButton("Execute (demo)");
-        smokeTestButton = new JButton("Run Smoke Test on Project Website");
-        smokeTestButton.setBackground(AppColors.ACCENT);
-        smokeTestButton.setForeground(Color.WHITE);
-        smokeTestButton.setFocusPainted(false);
+        smokeTestButton = new JButton("Website smoke removed");
+        smokeTestButton.setEnabled(false);
         refreshProjectsButton = new JButton("Refresh projects");
 
         runsModel = new DefaultTableModel(
@@ -154,7 +111,6 @@ public class AutomationPanel extends JPanel {
         generateButton.addActionListener(e -> generateDraft());
         approveButton.addActionListener(e -> approveScript());
         executeButton.addActionListener(e -> executeDemo());
-        smokeTestButton.addActionListener(e -> runLiveSmokeTest());
         refreshProjectsButton.addActionListener(e -> reloadProjects());
         loadSelectedScript();
         reloadProjects();
@@ -174,7 +130,7 @@ public class AutomationPanel extends JPanel {
         title.setForeground(AppColors.TEXT_PRIMARY);
 
         JLabel subtitle = new JLabel(
-                "Live smoke test against project website URL  ·  allowlisted actions only (no AI Java)"
+                "Automation drafts (demo)  ·  website smoke testing has been removed"
         );
         subtitle.setFont(subtitle.getFont().deriveFont(14f));
         subtitle.setForeground(AppColors.TEXT_SECONDARY);
@@ -212,7 +168,7 @@ public class AutomationPanel extends JPanel {
         fields.add(projectRow, gbc);
 
         gbc.gridy = row++;
-        fields.add(label("Automation script (demo drafts)"), gbc);
+        fields.add(label("Automation script"), gbc);
         gbc.gridy = row++;
         fields.add(scriptCombo, gbc);
         gbc.gridy = row++;
@@ -242,7 +198,6 @@ public class AutomationPanel extends JPanel {
         buttons.add(generateButton);
         buttons.add(approveButton);
         buttons.add(executeButton);
-        buttons.add(smokeTestButton);
 
         JPanel south = new JPanel(new BorderLayout(0, 8));
         south.setOpaque(false);
@@ -250,7 +205,7 @@ public class AutomationPanel extends JPanel {
         south.add(notice, BorderLayout.CENTER);
         south.add(buttons, BorderLayout.SOUTH);
 
-        card.add(sectionTitle("Script designer + live smoke"), BorderLayout.NORTH);
+        card.add(sectionTitle("Script designer (demo)"), BorderLayout.NORTH);
         card.add(fields, BorderLayout.CENTER);
         card.add(south, BorderLayout.SOUTH);
         return card;
@@ -426,117 +381,42 @@ public class AutomationPanel extends JPanel {
     }
 
     private void loadSelectedScript() {
-        String key = String.valueOf(scriptCombo.getSelectedItem());
-        scriptArea.setText(DEMO_SCRIPTS.getOrDefault(key, ""));
-        scriptArea.setCaretPosition(0);
-        scriptStatus = key.contains("Login happy") ? "APPROVED" : "DRAFT";
-        statusLabel.setText("Script status: " + scriptStatus);
+        scriptArea.setText("");
+        scriptStatus = "DRAFT";
+        statusLabel.setText("No sample scripts — use live smoke when you have a project");
         statusLabel.setForeground(AppColors.TEXT_SECONDARY);
     }
 
     private void generateDraft() {
-        String key = String.valueOf(scriptCombo.getSelectedItem());
-        scriptArea.setText(DEMO_SCRIPTS.get(key) + "\n# draft regenerated at "
-                + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
-                + " (demo)\n");
+        JOptionPane.showMessageDialog(
+                this,
+                "Sample script generation is disabled.\nCreate a project first, then use live smoke testing.",
+                "Manual entry only",
+                JOptionPane.INFORMATION_MESSAGE
+        );
+        scriptArea.setText("");
         scriptStatus = "DRAFT";
-        statusLabel.setText("Draft generated · status DRAFT");
-        statusLabel.setForeground(AppColors.WARNING);
-        appendLog("Generated draft config for " + key);
+        statusLabel.setText("No auto-generated scripts");
+        statusLabel.setForeground(AppColors.TEXT_SECONDARY);
     }
 
     private void approveScript() {
-        scriptStatus = "APPROVED";
-        statusLabel.setText("Script approved · ready to execute (demo)");
-        statusLabel.setForeground(AppColors.SUCCESS);
-        appendLog("Approved script: " + scriptCombo.getSelectedItem());
+        JOptionPane.showMessageDialog(
+                this,
+                "There is no sample script to approve.\nUse Run Smoke Test on Project Website after you create a project.",
+                "Manual entry only",
+                JOptionPane.INFORMATION_MESSAGE
+        );
     }
 
     private void executeDemo() {
-        if (!"APPROVED".equals(scriptStatus)) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Approve the script first.\nOnly approved allowlisted configs can run in demo mode.",
-                    "Execute blocked",
-                    JOptionPane.WARNING_MESSAGE
-            );
-            return;
-        }
-
-        setBusy(true);
-        String script = String.valueOf(scriptCombo.getSelectedItem());
-        String browser = String.valueOf(browserCombo.getSelectedItem());
-
-        SwingWorker<Object[], String> worker = new SwingWorker<>() {
-            @Override
-            protected Object[] doInBackground() throws Exception {
-                publish("Starting controlled demo run on " + browser);
-                Thread.sleep(500);
-                publish("Validating allowlisted actions...");
-                Thread.sleep(400);
-                publish("open /login");
-                Thread.sleep(350);
-                publish("type #username");
-                Thread.sleep(350);
-                publish("type #password");
-                Thread.sleep(350);
-                publish("click #login-button");
-                Thread.sleep(500);
-
-                boolean fail = script.contains("Invalid") || script.contains("Transfer");
-                if (fail) {
-                    publish("ASSERT FAILED: expected success banner");
-                    publish("Screenshot captured: screenshots/demo-fail-" + System.currentTimeMillis() + ".png");
-                    return new Object[]{
-                            "RUN-" + (runsModel.getRowCount() + 1),
-                            shortName(script),
-                            "FAILED",
-                            "2.4s",
-                            "captured",
-                            LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
-                    };
-                }
-                publish("All assertions passed");
-                return new Object[]{
-                        "RUN-" + (runsModel.getRowCount() + 1),
-                        shortName(script),
-                        "PASSED",
-                        "1.9s",
-                        "—",
-                        LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
-                };
-            }
-
-            @Override
-            protected void process(java.util.List<String> chunks) {
-                for (String line : chunks) {
-                    appendLog(line);
-                }
-            }
-
-            @Override
-            protected void done() {
-                try {
-                    Object[] row = get();
-                    runsModel.insertRow(0, row);
-                    String result = String.valueOf(row[2]);
-                    if ("PASSED".equals(result)) {
-                        statusLabel.setText("Demo run PASSED");
-                        statusLabel.setForeground(AppColors.SUCCESS);
-                    } else {
-                        statusLabel.setText("Demo run FAILED · screenshot recorded");
-                        statusLabel.setForeground(AppColors.DANGER);
-                    }
-                } catch (Exception ex) {
-                    statusLabel.setText("Execution error");
-                    statusLabel.setForeground(AppColors.DANGER);
-                    appendLog("ERROR: " + ex.getMessage());
-                } finally {
-                    setBusy(false);
-                }
-            }
-        };
-        worker.execute();
+        JOptionPane.showMessageDialog(
+                this,
+                "Demo script execution is disabled.\nUse Run Smoke Test on Project Website for real runs.",
+                "Manual entry only",
+                JOptionPane.INFORMATION_MESSAGE
+        );
+        runsModel.setRowCount(0);
     }
 
     private String shortName(String script) {
@@ -548,7 +428,7 @@ public class AutomationPanel extends JPanel {
         generateButton.setEnabled(!busy);
         approveButton.setEnabled(!busy);
         executeButton.setEnabled(!busy);
-        smokeTestButton.setEnabled(!busy);
+        smokeTestButton.setEnabled(false);
         refreshProjectsButton.setEnabled(!busy);
         projectCombo.setEnabled(!busy);
         progressBar.setVisible(busy);

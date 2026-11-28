@@ -49,7 +49,7 @@ public class ReportsPanel extends JPanel {
         setBackground(AppColors.CONTENT_BG);
         setBorder(BorderFactory.createEmptyBorder(28, 28, 28, 28));
 
-        statusLabel = new JLabel("Ready · demo exports write simple text files");
+        statusLabel = new JLabel("Ready · no sample report data");
         add(buildHeader(), BorderLayout.NORTH);
 
         reportTypeCombo = new JComboBox<>(new String[]{
@@ -59,23 +59,20 @@ public class ReportsPanel extends JPanel {
                 "Automation Report"
         });
         projectCombo = new JComboBox<>(new String[]{
-                "All projects",
-                "Demo Banking App",
-                "HR Portal",
-                "Inventory API"
+                "(no projects yet)"
         });
         previewArea = new JTextArea(18, 60);
         previewArea.setEditable(false);
         previewArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
-        previewArea.setText("Choose a report type and click Preview.");
+        previewArea.setText("No report data yet.\nCreate projects and run tests, then refresh preview.");
 
         progressBar = new JProgressBar();
         progressBar.setStringPainted(true);
         progressBar.setVisible(false);
 
-        previewButton = new JButton("Preview (demo)");
-        exportPdfButton = new JButton("Export PDF (demo)");
-        exportExcelButton = new JButton("Export Excel (demo)");
+        previewButton = new JButton("Preview");
+        exportPdfButton = new JButton("Export PDF");
+        exportExcelButton = new JButton("Export Excel");
         exportPdfButton.setBackground(AppColors.ACCENT);
         exportPdfButton.setForeground(Color.WHITE);
         exportPdfButton.setFocusPainted(false);
@@ -85,7 +82,6 @@ public class ReportsPanel extends JPanel {
         exportExcelButton.addActionListener(e -> exportDemo("xlsx"));
 
         add(buildBody(), BorderLayout.CENTER);
-        previewReport();
     }
 
     private JPanel buildHeader() {
@@ -101,7 +97,7 @@ public class ReportsPanel extends JPanel {
         title.setFont(title.getFont().deriveFont(Font.BOLD, 28f));
         title.setForeground(AppColors.TEXT_PRIMARY);
 
-        JLabel subtitle = new JLabel("Generate and export testing reports  ·  DEMO DATA / DEMO EXPORT");
+        JLabel subtitle = new JLabel("Generate and export testing reports  ·  starts empty until you have real data");
         subtitle.setFont(subtitle.getFont().deriveFont(14f));
         subtitle.setForeground(AppColors.TEXT_SECONDARY);
         subtitle.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
@@ -158,7 +154,7 @@ public class ReportsPanel extends JPanel {
         JPanel south = new JPanel(new BorderLayout());
         south.setOpaque(false);
         south.add(progressBar, BorderLayout.CENTER);
-        JLabel tip = new JLabel("Note: demo export writes a .txt stand-in. Real PDF/Excel libraries come after UI approval.");
+        JLabel tip = new JLabel("Note: export currently writes a text stand-in until real PDF/Excel is wired.");
         tip.setForeground(AppColors.TEXT_SECONDARY);
         tip.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
         south.add(tip, BorderLayout.SOUTH);
@@ -179,35 +175,27 @@ public class ReportsPanel extends JPanel {
                 AI TestPro — %s
                 Generated: %s
                 Scope: %s
-                Mode: DEMO DATA
                 ============================================================
 
                 Summary
                 --------
-                Projects covered     : 4
-                Requirements        : 28
-                Test cases          : 146
-                Executions (7 days) : 129
-                Passed              : 118
-                Failed              : 17
-                Skipped             : 11
-                Open defects        : 9
-                Automation coverage : 62%%
+                Projects covered     : 0
+                Requirements        : 0
+                Test cases          : 0
+                Executions          : 0
+                Passed              : 0
+                Failed              : 0
+                Skipped             : 0
+                Open defects        : 0
+                Automation coverage : 0%%
 
                 Highlights
                 ----------
-                • Demo Banking App has the highest failure count (demo)
-                • 3 critical bugs remain open (demo)
-                • Requirement coverage estimated at 81%% (demo)
-
-                Export
-                ------
-                Use Export PDF / Export Excel to save a demo file.
-                Real binary PDF/XLSX generation will be added later.
+                • No testing data yet. Create a project and run tests first.
                 """.formatted(type, now, project));
         previewArea.setCaretPosition(0);
-        statusLabel.setText("Preview ready");
-        statusLabel.setForeground(AppColors.SUCCESS);
+        statusLabel.setText("Empty preview — no sample data");
+        statusLabel.setForeground(AppColors.TEXT_SECONDARY);
     }
 
     private void exportDemo(String kind) {

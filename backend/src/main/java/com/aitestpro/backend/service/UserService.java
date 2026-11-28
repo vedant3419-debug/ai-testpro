@@ -3,6 +3,7 @@ package com.aitestpro.backend.service;
 import com.aitestpro.backend.common.BusinessException;
 import com.aitestpro.backend.common.ResourceNotFoundException;
 import com.aitestpro.backend.domain.User;
+import com.aitestpro.backend.domain.enums.UserRole;
 import com.aitestpro.backend.dto.user.CreateUserRequest;
 import com.aitestpro.backend.dto.user.UpdateUserRequest;
 import com.aitestpro.backend.dto.user.UserResponse;
@@ -55,6 +56,11 @@ public class UserService {
                 .stream()
                 .map(UserResponse::from)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<User> listActiveByRole(UserRole role) {
+        return userRepository.findByRoleAndActiveTrue(role);
     }
 
     public UserResponse update(Long id, UpdateUserRequest request) {

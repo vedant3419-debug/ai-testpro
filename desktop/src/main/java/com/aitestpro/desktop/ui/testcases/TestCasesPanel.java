@@ -66,15 +66,7 @@ public class TestCasesPanel extends JPanel {
         add(buildHeader(), BorderLayout.NORTH);
 
         String[] columns = {"ID", "Requirement", "Title", "Type", "Priority", "Review"};
-        Object[][] demoRows = {
-                {"TC-001", "REQ-001", "Login succeeds with valid credentials", "POSITIVE", "HIGH", "APPROVED"},
-                {"TC-002", "REQ-001", "Login fails with wrong password", "NEGATIVE", "HIGH", "PENDING_REVIEW"},
-                {"TC-003", "REQ-001", "Account locks on 5th failed attempt", "BOUNDARY", "CRITICAL", "PENDING_REVIEW"},
-                {"TC-004", "REQ-002", "Transfer succeeds within balance", "POSITIVE", "HIGH", "APPROVED"},
-                {"TC-005", "REQ-002", "Transfer rejected for amount = 0", "BOUNDARY", "MEDIUM", "DRAFT"},
-                {"TC-AI-001", "REQ-001", "Reject SQL injection in username", "SECURITY", "CRITICAL", "PENDING_REVIEW"}
-        };
-        tableModel = new DefaultTableModel(demoRows, columns) {
+        tableModel = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -95,7 +87,7 @@ public class TestCasesPanel extends JPanel {
         JPanel filterRow = new JPanel(new BorderLayout(10, 0));
         filterRow.setOpaque(false);
 
-        JLabel listTitle = new JLabel("Test cases  ·  DEMO DATA");
+        JLabel listTitle = new JLabel("Test cases  ·  add manually");
         listTitle.setFont(listTitle.getFont().deriveFont(Font.BOLD, 14f));
         listTitle.setForeground(AppColors.TEXT_PRIMARY);
 
@@ -146,7 +138,7 @@ public class TestCasesPanel extends JPanel {
         title.setFont(title.getFont().deriveFont(Font.BOLD, 28f));
         title.setForeground(AppColors.TEXT_PRIMARY);
 
-        JLabel subtitle = new JLabel("Review, edit, and approve test cases  ·  DEMO DATA (not saved to MySQL yet)");
+        JLabel subtitle = new JLabel("Review, edit, and approve test cases  ·  start empty — enter cases yourself");
         subtitle.setFont(subtitle.getFont().deriveFont(14f));
         subtitle.setForeground(AppColors.TEXT_SECONDARY);
         subtitle.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
@@ -305,17 +297,17 @@ public class TestCasesPanel extends JPanel {
     private void clearForCreate() {
         table.clearSelection();
         idField.setText("(auto)");
-        requirementField.setText("REQ-001");
+        requirementField.setText("");
         titleField.setText("");
         descriptionArea.setText("");
-        preconditionsArea.setText("User is on the login page");
-        stepsArea.setText("1. Enter username\n2. Enter password\n3. Click Login");
-        testDataArea.setText("username=demo, password=Demo@123");
-        expectedArea.setText("User is authenticated and redirected to home");
+        preconditionsArea.setText("");
+        stepsArea.setText("");
+        testDataArea.setText("");
+        expectedArea.setText("");
         typeCombo.setSelectedItem("POSITIVE");
         priorityCombo.setSelectedItem("MEDIUM");
         reviewCombo.setSelectedItem("DRAFT");
-        formHint.setText("Creating new demo test case — click Save");
+        formHint.setText("Creating new test case — enter details yourself, then Save");
         titleField.requestFocusInWindow();
     }
 
@@ -339,7 +331,7 @@ public class TestCasesPanel extends JPanel {
         priorityCombo.setSelectedItem(priority);
         reviewCombo.setSelectedItem(review);
         descriptionArea.setText("Demo description for " + title);
-        preconditionsArea.setText("Application is reachable\nTest user exists");
+        preconditionsArea.setText("");
         stepsArea.setText("1. Open the feature under test\n2. Perform the action\n3. Observe the result");
         testDataArea.setText("sample input for " + type.toLowerCase());
         expectedArea.setText("System behaves as specified for " + type.toLowerCase() + " scenario");

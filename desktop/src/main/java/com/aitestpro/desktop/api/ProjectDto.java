@@ -8,7 +8,10 @@ public class ProjectDto {
     private Long id;
     private String name;
     private String description;
+    private String projectType;
     private String websiteUrl;
+    private String buildVersion;
+    private String platformNotes;
     private String status;
     private Long createdByUserId;
     private String createdByUsername;
@@ -19,6 +22,10 @@ public class ProjectDto {
     private boolean deleted;
     private String deletedAt;
     private String deletedByUsername;
+    private Long lastUpdatedByUserId;
+    private String lastUpdatedByName;
+    private String lastUpdatedByRole;
+    private boolean changedByDeveloper;
 
     public Long getId() {
         return id;
@@ -44,12 +51,36 @@ public class ProjectDto {
         this.description = description;
     }
 
+    public String getProjectType() {
+        return projectType;
+    }
+
+    public void setProjectType(String projectType) {
+        this.projectType = projectType;
+    }
+
     public String getWebsiteUrl() {
         return websiteUrl;
     }
 
     public void setWebsiteUrl(String websiteUrl) {
         this.websiteUrl = websiteUrl;
+    }
+
+    public String getBuildVersion() {
+        return buildVersion;
+    }
+
+    public void setBuildVersion(String buildVersion) {
+        this.buildVersion = buildVersion;
+    }
+
+    public String getPlatformNotes() {
+        return platformNotes;
+    }
+
+    public void setPlatformNotes(String platformNotes) {
+        this.platformNotes = platformNotes;
     }
 
     public String getStatus() {
@@ -130,5 +161,45 @@ public class ProjectDto {
 
     public void setDeletedByUsername(String deletedByUsername) {
         this.deletedByUsername = deletedByUsername;
+    }
+
+    public Long getLastUpdatedByUserId() {
+        return lastUpdatedByUserId;
+    }
+
+    public void setLastUpdatedByUserId(Long lastUpdatedByUserId) {
+        this.lastUpdatedByUserId = lastUpdatedByUserId;
+    }
+
+    public String getLastUpdatedByName() {
+        return lastUpdatedByName;
+    }
+
+    public void setLastUpdatedByName(String lastUpdatedByName) {
+        this.lastUpdatedByName = lastUpdatedByName;
+    }
+
+    public String getLastUpdatedByRole() {
+        return lastUpdatedByRole;
+    }
+
+    public void setLastUpdatedByRole(String lastUpdatedByRole) {
+        this.lastUpdatedByRole = lastUpdatedByRole;
+    }
+
+    public boolean isChangedByDeveloper() {
+        return changedByDeveloper;
+    }
+
+    public void setChangedByDeveloper(boolean changedByDeveloper) {
+        this.changedByDeveloper = changedByDeveloper;
+    }
+
+    public String attributionLabel() {
+        if (lastUpdatedByName == null || lastUpdatedByName.isBlank()) {
+            return "";
+        }
+        String role = lastUpdatedByRole == null || lastUpdatedByRole.isBlank() ? "User" : lastUpdatedByRole;
+        return role + ": " + lastUpdatedByName;
     }
 }

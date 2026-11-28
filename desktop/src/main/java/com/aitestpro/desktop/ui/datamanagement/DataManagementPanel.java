@@ -74,12 +74,12 @@ public class DataManagementPanel extends JPanel {
         setBackground(AppColors.CONTENT_BG);
         setBorder(BorderFactory.createEmptyBorder(28, 28, 28, 28));
 
-        refreshButton = new JButton("Refresh");
-        viewButton = new JButton("View");
-        softDeleteButton = new JButton("Soft Delete");
-        restoreButton = new JButton("Restore");
-        permanentDeleteButton = new JButton("Permanently Delete");
-        verifyButton = new JButton("Verify Record in MySQL");
+        refreshButton = com.aitestpro.desktop.ui.components.UiKit.secondaryButton("Refresh");
+        viewButton = com.aitestpro.desktop.ui.components.UiKit.secondaryButton("View");
+        softDeleteButton = com.aitestpro.desktop.ui.components.UiKit.secondaryButton("Soft Delete");
+        restoreButton = com.aitestpro.desktop.ui.components.UiKit.secondaryButton("Restore");
+        permanentDeleteButton = com.aitestpro.desktop.ui.components.UiKit.dangerButton("Permanently Delete");
+        verifyButton = com.aitestpro.desktop.ui.components.UiKit.secondaryButton("Verify Record in MySQL");
         searchField = new JTextField();
         statusLabel = new JLabel(" ");
         verificationArea = new JTextArea(12, 40);
@@ -173,8 +173,8 @@ public class DataManagementPanel extends JPanel {
 
     private JTable buildTable(DefaultTableModel model) {
         JTable table = new JTable(model);
-        table.setRowHeight(34);
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        com.aitestpro.desktop.ui.components.UiKit.styleTableDefaults(table);
+        table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
         table.getTableHeader().setReorderingAllowed(false);
         table.setFillsViewportHeight(true);
         return table;
@@ -191,18 +191,9 @@ public class DataManagementPanel extends JPanel {
         header.setOpaque(false);
         header.setBorder(BorderFactory.createEmptyBorder(0, 0, 16, 0));
 
-        JPanel titles = new JPanel();
-        titles.setOpaque(false);
-        titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
-        JLabel title = new JLabel("Data Management");
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 28f));
-        title.setForeground(AppColors.TEXT_PRIMARY);
-        JLabel subtitle = new JLabel("Projects · MySQL CRUD · Recycle Bin · Verification  ·  Phase 1");
-        subtitle.setForeground(AppColors.TEXT_SECONDARY);
-        subtitle.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
-        titles.add(title);
-        titles.add(subtitle);
-        header.add(titles, BorderLayout.WEST);
+        header.add(com.aitestpro.desktop.ui.components.UiKit.pageHeader(
+                "Data Management",
+                "Projects · MySQL CRUD · Recycle Bin · Verification"), BorderLayout.WEST);
 
         JPanel right = new JPanel(new BorderLayout(8, 0));
         right.setOpaque(false);
@@ -217,7 +208,6 @@ public class DataManagementPanel extends JPanel {
     private JPanel buildActions() {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.setOpaque(false);
-        permanentDeleteButton.setForeground(new Color(180, 40, 40));
         actions.add(viewButton);
         actions.add(verifyButton);
         actions.add(softDeleteButton);
@@ -465,7 +455,14 @@ public class DataManagementPanel extends JPanel {
         SwingWorker<Void, Void> worker = new SwingWorker<>() {
             @Override
             protected Void doInBackground() throws Exception {
-                apiClient.softDeleteProject(id, currentUserId);
+                try {
+                    apiClient.softDeleteProject(id, currentUserId);
+                } catch (ApiException ex) {
+                    if (ex.getStatusCode() == 404) {
+                        return null; // already gone — refresh UI
+                    }
+                    throw ex;
+                }
                 return null;
             }
 
@@ -477,6 +474,7 @@ public class DataManagementPanel extends JPanel {
                     reloadAll();
                 } catch (Exception ex) {
                     setBusy(false);
+                    reloadAll();
                     JOptionPane.showMessageDialog(DataManagementPanel.this, rootMessage(ex), "Soft delete failed", JOptionPane.ERROR_MESSAGE);
                 }
             }

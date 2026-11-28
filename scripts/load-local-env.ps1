@@ -1,5 +1,4 @@
-# Loads key=value pairs from repo-root .env into the current PowerShell process.
-# Does not print secret values. Safe to run before mvn spring-boot:run / exec:java.
+﻿# Load repo-root .env into this PowerShell process (values not printed).
 param(
     [string]$EnvFile = (Join-Path (Split-Path $PSScriptRoot -Parent) ".env")
 )

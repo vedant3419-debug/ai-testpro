@@ -2,10 +2,7 @@ package com.aitestpro.desktop.ui.theme;
 
 import java.awt.Color;
 
-/**
- * Professional Jira/TestRail-inspired palette.
- * Single blue accent; semantic colors only for status.
- */
+/** Shared UI color palette. */
 public final class AppColors {
 
     public static Color SIDEBAR_BG = new Color(23, 43, 77);
@@ -27,7 +24,6 @@ public final class AppColors {
     public static Color ACCENT_SOFT = new Color(222, 235, 255);
     public static Color ACCENT_ALT = new Color(0, 135, 90);
 
-    /** Kept for compatibility with existing screens; map to professional neutrals/status. */
     public static Color TEAL = new Color(0, 135, 90);
     public static Color INDIGO = new Color(82, 67, 170);
     public static Color CORAL = new Color(222, 53, 11);

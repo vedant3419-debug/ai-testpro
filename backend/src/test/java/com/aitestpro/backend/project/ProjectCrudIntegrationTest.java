@@ -6,12 +6,15 @@ import com.aitestpro.backend.dto.project.ProjectResponse;
 import com.aitestpro.backend.dto.project.ProjectVerifyResponse;
 import com.aitestpro.backend.dto.project.SoftDeleteProjectRequest;
 import com.aitestpro.backend.dto.project.UpdateProjectRequest;
+import com.aitestpro.backend.domain.enums.ProjectType;
 import com.aitestpro.backend.domain.enums.UserRole;
 import com.aitestpro.backend.dto.user.CreateUserRequest;
 import com.aitestpro.backend.dto.user.UserResponse;
 import com.aitestpro.backend.repository.ProjectRepository;
+import com.aitestpro.backend.security.UserPrincipal;
 import com.aitestpro.backend.service.ProjectService;
 import com.aitestpro.backend.service.UserService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
@@ -19,6 +22,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -51,17 +56,24 @@ class ProjectCrudIntegrationTest {
 
     @BeforeEach
     void ensureUser() {
-        if (userId != null) {
-            return;
+        if (userId == null) {
+            CreateUserRequest req = new CreateUserRequest();
+            req.setUsername("crud_demo_" + System.currentTimeMillis());
+            req.setEmail("crud_demo_" + System.currentTimeMillis() + "@example.com");
+            req.setPassword("TestPass123!");
+            req.setFullName("CRUD Demo User");
+            req.setRole(UserRole.QA_TESTER);
+            UserResponse user = userService.create(req);
+            userId = user.getId();
         }
-        CreateUserRequest req = new CreateUserRequest();
-        req.setUsername("crud_demo_" + System.currentTimeMillis());
-        req.setEmail("crud_demo_" + System.currentTimeMillis() + "@example.com");
-        req.setPassword("TestPass123!");
-        req.setFullName("CRUD Demo User");
-        req.setRole(UserRole.QA_TESTER);
-        UserResponse user = userService.create(req);
-        userId = user.getId();
+        UserPrincipal principal = new UserPrincipal(userService.findUser(userId));
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+    }
+
+    @AfterEach
+    void clearAuth() {
+        SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -70,6 +82,7 @@ class ProjectCrudIntegrationTest {
         CreateProjectRequest request = new CreateProjectRequest();
         request.setName(PROJECT_NAME);
         request.setDescription("Integration test project");
+        request.setProjectType(ProjectType.WEBSITE);
         request.setWebsiteUrl("https://example.com");
         request.setCreatedByUserId(userId);
 
@@ -99,6 +112,7 @@ class ProjectCrudIntegrationTest {
         UpdateProjectRequest request = new UpdateProjectRequest();
         request.setName(updatedName);
         request.setDescription("Updated description");
+        request.setProjectType(ProjectType.WEBSITE);
         request.setWebsiteUrl("https://example.com/app");
 
         ProjectResponse updated = projectService.update(projectId, request);
@@ -158,8 +172,10 @@ class ProjectCrudIntegrationTest {
         request.setConfirmName(deleted.getName());
         request.setConfirmCascade(true);
 
-        projectService.permanentDelete(projectId, request);
+        assertTrue(projectService.permanentDelete(projectId, request));
         assertFalse(projectRepository.findById(projectId).isPresent());
+        // Repeated permanent delete must not throw (idempotent)
+        assertFalse(projectService.permanentDelete(projectId, request));
     }
 
     @Test
@@ -181,6 +197,7 @@ class ProjectCrudIntegrationTest {
         // Use invalid URL to prove DB is untouched for a clear business rule.
         CreateProjectRequest invalidUrl = new CreateProjectRequest();
         invalidUrl.setName("Invalid-URL-" + System.currentTimeMillis());
+        invalidUrl.setProjectType(ProjectType.WEBSITE);
         invalidUrl.setWebsiteUrl("ftp://not-allowed.example");
         invalidUrl.setCreatedByUserId(userId);
 

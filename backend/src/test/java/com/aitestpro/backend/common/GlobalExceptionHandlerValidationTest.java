@@ -2,10 +2,12 @@ package com.aitestpro.backend.common;
 
 import com.aitestpro.backend.controller.ProjectController;
 import com.aitestpro.backend.dto.project.CreateProjectRequest;
+import com.aitestpro.backend.repository.AuthSessionRepository;
 import com.aitestpro.backend.service.ProjectService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
@@ -20,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = ProjectController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class GlobalExceptionHandlerValidationTest {
 
     @Autowired
@@ -30,6 +33,9 @@ class GlobalExceptionHandlerValidationTest {
 
     @MockBean
     private ProjectService projectService;
+
+    @MockBean
+    private AuthSessionRepository authSessionRepository;
 
     @Test
     void createProjectReturnsFieldSpecificValidationDetails() throws Exception {

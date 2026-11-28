@@ -1,5 +1,3 @@
--- Persist smoke test executions and case-level results
-
 CREATE TABLE smoke_test_runs (
     id                  BIGINT AUTO_INCREMENT PRIMARY KEY,
     project_id          BIGINT       NOT NULL,

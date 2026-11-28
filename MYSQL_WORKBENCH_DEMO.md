@@ -18,14 +18,17 @@ Spring Boot config (`backend/src/main/resources/application.yml`):
 | Username | `${DB_USERNAME:root}` |
 | Password | `${DB_PASSWORD:}` (env only — never hardcode in files) |
 | JPA | `ddl-auto: validate` (Hibernate does **not** create tables) |
-| Migrations | Flyway `V1`–`V7` |
+| Migrations | Flyway `V1`–`V8` (Phase 1 auth + project types) |
 
 ### Tables currently in `ai_testpro`
 
 | Table | Purpose |
 |-------|---------|
-| `users` | App users |
-| `projects` | Projects (+ soft-delete columns `deleted_at`, `deleted_by_id`) |
+| `users` | App users (BCrypt `password_hash`) |
+| `auth_sessions` | Opaque Bearer tokens for the Swing client |
+| `password_reset_tokens` | Single-use, time-limited reset hashes |
+| `mail_outbox` | Local demo mailbox (no SMTP required) |
+| `projects` | Projects (+ `project_type`, `build_version`, soft-delete) |
 | `project_members` | Project ↔ user membership |
 | `requirements` | Requirements linked to projects |
 | `requirement_history` | Requirement version history |
@@ -35,12 +38,10 @@ Spring Boot config (`backend/src/main/resources/application.yml`):
 | `data_operations_log` | CREATE/UPDATE/SOFT_DELETE/RESTORE/PERMANENT_DELETE/VERIFY audit |
 | `flyway_schema_history` | Migration history |
 
-### Not in the database yet (do not invent for the teacher)
+### Not in the database yet (Phase 2+)
 
-- Dedicated AI-generated test-cases table  
-- Discovered screens table  
-- Bug reports table  
-- User theme / preferences table  
+- Manual test-cases / test-runs / bugs tables (Phase 2)  
+- User theme / preferences table (Phase 3)  
 
 Those appear only when those features are migrated.
 
@@ -268,9 +269,73 @@ Point out:
 
 ---
 
-## Stop here until you confirm
+## 13. Phase 1 — Auth & project scoping queries
 
-Please create the Workbench connection and click **Test Connection**.
+Connect Workbench to **localhost:3306**, schema **`ai_testpro`**, same user as `DB_USERNAME` / `DB_PASSWORD`.
 
-Reply when it succeeds (or paste the error).  
-Only after that will we insert labeled demonstration data or walk CREATE/UPDATE/DELETE live step-by-step.
+```sql
+USE ai_testpro;
+
+-- Users (passwords are BCrypt hashes — never plain text)
+SELECT id, username, email, full_name, role, active, created_at
+FROM users
+ORDER BY id DESC
+LIMIT 20;
+
+-- Active login sessions for the Swing client
+SELECT s.id, u.username, s.expires_at, s.revoked_at, s.created_at
+FROM auth_sessions s
+JOIN users u ON u.id = s.user_id
+ORDER BY s.created_at DESC
+LIMIT 20;
+
+-- Password reset tokens (hashes only) + local demo emails
+SELECT id, user_id, expires_at, used_at, created_at FROM password_reset_tokens ORDER BY id DESC LIMIT 10;
+SELECT id, recipient, subject, LEFT(body, 120) AS body_preview, created_at
+FROM mail_outbox
+ORDER BY created_at DESC
+LIMIT 10;
+
+-- Projects for one user (replace :username)
+SELECT p.id, p.name, p.project_type, p.website_url, p.build_version, p.status, p.deleted_at
+FROM projects p
+JOIN users u ON u.id = p.created_by_id
+WHERE u.username = 'your_demo_username'
+ORDER BY p.created_at DESC;
+
+-- Linked data when Phase 2 tables exist (safe preview on current schema)
+SELECT p.name AS project, r.title AS requirement
+FROM projects p
+LEFT JOIN requirements r ON r.project_id = p.id
+WHERE p.deleted_at IS NULL
+ORDER BY p.id DESC
+LIMIT 50;
+```
+
+Teacher talking points: Sign Up creates a `users` row; Sign In creates `auth_sessions`; Forgot Password writes `password_reset_tokens` + `mail_outbox` in local mail mode; New Project inserts into `projects` with `project_type` WEBSITE / MOBILE_APP / DESKTOP_APP.
+
+## 14. Phase 2 — Test cases, runs, bugs, retests
+
+Flyway **V9** adds `test_cases`, `test_runs`, `test_run_results`, `bugs`, `bug_retests`, `user_preferences`.
+
+```sql
+USE ai_testpro;
+
+SELECT id, project_id, title, case_type, LEFT(steps, 80) AS steps_preview
+FROM test_cases ORDER BY id DESC LIMIT 20;
+
+SELECT r.id, r.name, r.status, rr.status AS result_status, tc.title, rr.actual_result
+FROM test_runs r
+JOIN test_run_results rr ON rr.test_run_id = r.id
+JOIN test_cases tc ON tc.id = rr.test_case_id
+ORDER BY r.id DESC, rr.sort_order;
+
+SELECT b.id, b.title, b.status, rr.actual_result AS original_failure,
+       rt.build_version, rt.outcome, rt.created_at
+FROM bugs b
+JOIN test_run_results rr ON rr.id = b.test_run_result_id
+LEFT JOIN bug_retests rt ON rt.bug_id = b.id
+ORDER BY b.id, rt.created_at;
+```
+
+Point out: a passing retest is a **new** `bug_retests` row; the failed `test_run_results` row is never overwritten.

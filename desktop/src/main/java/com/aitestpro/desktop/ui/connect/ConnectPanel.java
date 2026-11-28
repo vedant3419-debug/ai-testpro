@@ -42,10 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.prefs.Preferences;
 
-/**
- * Connect hub: login gate, app launcher (Gmail / Meet / Teams / 365 / Excel / Outlook / …),
- * and MySQL-backed team group chat.
- */
+/** Connect hub: apps launcher and team chat. */
 public class ConnectPanel extends JPanel {
 
     private static final String CARD_LOGIN = "login";

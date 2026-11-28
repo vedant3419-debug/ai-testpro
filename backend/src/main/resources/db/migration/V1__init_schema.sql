@@ -1,6 +1,3 @@
--- AI TestPro Phase 2: core schema
--- Passwords are stored as BCrypt hashes only (never plain text).
-
 CREATE TABLE users (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,
     username        VARCHAR(50)  NOT NULL,

@@ -2,13 +2,6 @@ package com.aitestpro.backend.dto;
 
 import java.time.Instant;
 
-/**
- * DTO returned by the health endpoint.
- *
- * OOP concepts:
- * - Encapsulation: fields are private; callers use getters only.
- * - Immutability: no setters; values are set via constructor (safer API responses).
- */
 public class HealthResponse {
 
     private final String status;

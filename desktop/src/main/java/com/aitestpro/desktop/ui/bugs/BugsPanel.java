@@ -64,14 +64,7 @@ public class BugsPanel extends JPanel {
         add(buildHeader(), BorderLayout.NORTH);
 
         String[] columns = {"ID", "Title", "Severity", "Priority", "Status", "Linked Test"};
-        Object[][] demoRows = {
-                {"BUG-001", "Login error message missing on wrong password", "MAJOR", "HIGH", "OPEN", "TC-002"},
-                {"BUG-002", "Account does not lock after 5 failures", "CRITICAL", "CRITICAL", "IN_PROGRESS", "TC-003"},
-                {"BUG-003", "Transfer success banner not shown", "MAJOR", "HIGH", "RETEST", "AUTO-003"},
-                {"BUG-004", "Screenshot path empty on failed run", "MINOR", "MEDIUM", "FIXED", "AUTO-002"},
-                {"BUG-005", "Leave balance shows stale value", "MAJOR", "MEDIUM", "CLOSED", "TC-010"}
-        };
-        tableModel = new DefaultTableModel(demoRows, columns) {
+        tableModel = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -176,9 +169,15 @@ public class BugsPanel extends JPanel {
         screenshotField = new JTextField();
         stepsArea = area(4);
         notesArea = area(4);
-        severityCombo = new JComboBox<>(new String[]{"CRITICAL", "MAJOR", "MINOR", "TRIVIAL"});
-        priorityCombo = new JComboBox<>(new String[]{"CRITICAL", "HIGH", "MEDIUM", "LOW"});
+        severityCombo = new JComboBox<>(new String[]{"Critical", "High", "Medium", "Low"});
+        priorityCombo = new JComboBox<>(new String[]{
+                "P1 (Urgent)", "P2 (High)", "P3 (Normal)", "P4 (Low)"
+        });
         statusCombo = new JComboBox<>(new String[]{"OPEN", "IN_PROGRESS", "FIXED", "RETEST", "CLOSED"});
+        severityCombo.insertItemAt("", 0);
+        priorityCombo.insertItemAt("", 0);
+        severityCombo.setSelectedIndex(0);
+        priorityCombo.setSelectedIndex(0);
 
         JPanel fields = new JPanel(new GridBagLayout());
         fields.setOpaque(false);
@@ -281,16 +280,16 @@ public class BugsPanel extends JPanel {
 
     private void clearForCreate() {
         table.clearSelection();
-        idField.setText("(auto)");
+        idField.setText("(assigned on save)");
         titleField.setText("");
-        severityCombo.setSelectedItem("MAJOR");
-        priorityCombo.setSelectedItem("HIGH");
+        severityCombo.setSelectedIndex(0);
+        priorityCombo.setSelectedIndex(0);
         statusCombo.setSelectedItem("OPEN");
         linkedTestField.setText("");
         screenshotField.setText("");
         stepsArea.setText("1. \n2. \n3. ");
         notesArea.setText("");
-        formHint.setText("Creating new demo bug — click Save");
+        formHint.setText("Creating new demo bug — Severity and Priority required");
         titleField.requestFocusInWindow();
     }
 
@@ -318,30 +317,62 @@ public class BugsPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "Title is required.", "Validation", JOptionPane.WARNING_MESSAGE);
             return;
         }
+        String severity = selectedComboText(severityCombo);
+        String priority = selectedComboText(priorityCombo);
+        if (severity.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Severity is required.", "Validation", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (priority.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Priority is required.", "Validation", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         int viewRow = table.getSelectedRow();
         if (viewRow >= 0) {
             int modelRow = table.convertRowIndexToModel(viewRow);
             tableModel.setValueAt(title, modelRow, 1);
-            tableModel.setValueAt(severityCombo.getSelectedItem(), modelRow, 2);
-            tableModel.setValueAt(priorityCombo.getSelectedItem(), modelRow, 3);
+            tableModel.setValueAt(severity, modelRow, 2);
+            tableModel.setValueAt(priority, modelRow, 3);
             tableModel.setValueAt(statusCombo.getSelectedItem(), modelRow, 4);
             tableModel.setValueAt(linkedTestField.getText().trim(), modelRow, 5);
-            formHint.setText("Demo update saved");
+            formHint.setText("Demo update saved — Bug ID unchanged");
         } else {
-            String id = "BUG-" + String.format("%03d", tableModel.getRowCount() + 1);
+            String id = "BUG-" + String.format("%04d", nextDemoBugNumber());
             tableModel.addRow(new Object[]{
                     id,
                     title,
-                    severityCombo.getSelectedItem(),
-                    priorityCombo.getSelectedItem(),
+                    severity,
+                    priority,
                     statusCombo.getSelectedItem(),
                     linkedTestField.getText().trim()
             });
             int last = tableModel.getRowCount() - 1;
             table.setRowSelectionInterval(table.convertRowIndexToView(last), table.convertRowIndexToView(last));
-            formHint.setText("Demo bug added");
+            idField.setText(id);
+            formHint.setText("Demo bug added as " + id);
         }
         JOptionPane.showMessageDialog(this, "Saved in UI table (demo). Not written to MySQL yet.", "Demo save", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private static String selectedComboText(JComboBox<String> combo) {
+        Object value = combo.getSelectedItem();
+        return value == null ? "" : String.valueOf(value).trim();
+    }
+
+    /** Demo-only: next unused BUG-#### number (never reuses deleted IDs in this session). */
+    private int nextDemoBugNumber() {
+        int max = 0;
+        for (int i = 0; i < tableModel.getRowCount(); i++) {
+            String id = String.valueOf(tableModel.getValueAt(i, 0));
+            if (id.startsWith("BUG-")) {
+                try {
+                    max = Math.max(max, Integer.parseInt(id.substring(4)));
+                } catch (NumberFormatException ignored) {
+                    // skip non-numeric demo ids
+                }
+            }
+        }
+        return max + 1;
     }
 
     private void deleteSelected() {

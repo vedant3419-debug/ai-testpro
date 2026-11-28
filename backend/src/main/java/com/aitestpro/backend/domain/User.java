@@ -30,6 +30,19 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private boolean active = true;
 
+    /** International phone in E.164 form, e.g. +919876543210. */
+    @Column(name = "phone_e164", unique = true, length = 20)
+    private String phoneE164;
+
+    @Column(name = "phone_verified", nullable = false)
+    private boolean phoneVerified = false;
+
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
+
+    @Column(name = "last_login_at")
+    private java.time.Instant lastLoginAt;
+
     protected User() {
         // JPA
     }
@@ -41,6 +54,8 @@ public class User extends BaseEntity {
         this.fullName = fullName;
         this.role = role;
         this.active = true;
+        this.phoneVerified = false;
+        this.emailVerified = false;
     }
 
     public String getUsername() {
@@ -89,5 +104,37 @@ public class User extends BaseEntity {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public String getPhoneE164() {
+        return phoneE164;
+    }
+
+    public void setPhoneE164(String phoneE164) {
+        this.phoneE164 = phoneE164;
+    }
+
+    public boolean isPhoneVerified() {
+        return phoneVerified;
+    }
+
+    public void setPhoneVerified(boolean phoneVerified) {
+        this.phoneVerified = phoneVerified;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
+    }
+
+    public java.time.Instant getLastLoginAt() {
+        return lastLoginAt;
+    }
+
+    public void setLastLoginAt(java.time.Instant lastLoginAt) {
+        this.lastLoginAt = lastLoginAt;
     }
 }

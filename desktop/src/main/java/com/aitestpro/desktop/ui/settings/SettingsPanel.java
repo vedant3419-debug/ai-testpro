@@ -1,11 +1,15 @@
 package com.aitestpro.desktop.ui.settings;
 
+import com.aitestpro.desktop.api.ApiException;
 import com.aitestpro.desktop.api.BackendApiClient;
 import com.aitestpro.desktop.api.BackendStatus;
 import com.aitestpro.desktop.api.HealthCheckResult;
+import com.aitestpro.desktop.session.UserSession;
+import com.aitestpro.desktop.ui.components.NestedScrollFix;
 import com.aitestpro.desktop.ui.theme.AppColors;
 import com.aitestpro.desktop.ui.theme.ThemeManager;
 import com.aitestpro.desktop.ui.theme.ThemeMode;
+import com.fasterxml.jackson.databind.JsonNode;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -14,6 +18,7 @@ import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -22,9 +27,12 @@ import javax.swing.JRadioButton;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
@@ -32,10 +40,13 @@ import java.awt.GridBagLayout;
 import java.awt.Insets;
 
 /**
- * Settings screen — appearance (theme) + connection preferences.
- * Theme preference is persisted via Java Preferences API.
+ * Profile, theme, default browser, change password, and connection checks.
+ * Theme + browser also persist to MySQL via /api/preferences when signed in.
  */
 public class SettingsPanel extends JPanel {
+
+    private final BackendApiClient apiClient;
+    private final Runnable onSignOut;
 
     private final JTextField backendUrlField;
     private final JComboBox<String> aiProviderCombo;
@@ -45,37 +56,52 @@ public class SettingsPanel extends JPanel {
     private final JTextField dbUserField;
     private final JPasswordField dbPasswordField;
     private final JCheckBox keepWindowOnTopBox;
+    private final JComboBox<String> browserCombo;
     private final JTextArea statusArea;
     private final JLabel statusLabel;
     private final JLabel themeHintLabel;
+    private final JLabel profileLabel;
     private final JButton testBackendButton;
     private final JButton saveButton;
+    private final JButton cancelButton;
     private final JRadioButton lightThemeRadio;
     private final JRadioButton darkThemeRadio;
     private final JRadioButton systemThemeRadio;
     private boolean applyingThemeUi;
+    private boolean loadingPrefs;
 
-    public SettingsPanel() {
+    public SettingsPanel(BackendApiClient apiClient, Runnable onSignOut) {
+        this.apiClient = apiClient;
+        this.onSignOut = onSignOut;
         setLayout(new BorderLayout());
         setBackground(AppColors.CONTENT_BG);
         setBorder(BorderFactory.createEmptyBorder(28, 28, 28, 28));
 
-        statusLabel = new JLabel("Appearance theme applies instantly");
+        statusLabel = new JLabel("Profile & preferences");
         themeHintLabel = new JLabel(" ");
+        profileLabel = new JLabel(" ");
         add(buildHeader(), BorderLayout.NORTH);
 
         backendUrlField = new JTextField("http://localhost:8080");
-        aiProviderCombo = new JComboBox<>(new String[]{"OpenAI", "Gemini"});
+        aiProviderCombo = new JComboBox<>(new String[]{"builtin", "OpenAI", "Gemini"});
         aiApiKeyField = new JPasswordField();
         dbHostField = new JTextField("localhost:3306");
         dbNameField = new JTextField("ai_testpro");
         dbUserField = new JTextField("root");
         dbPasswordField = new JPasswordField();
-        keepWindowOnTopBox = new JCheckBox("Keep AI TestPro window always on top while designing", true);
+        // Default off — always-on-top steals focus/cursor from other windows and
+        // makes in-app controls feel unresponsive when the frame overlaps the IDE.
+        keepWindowOnTopBox = new JCheckBox("Keep AI TestPro window always on top while designing", false);
+        keepWindowOnTopBox.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        keepWindowOnTopBox.addActionListener(e -> applyAlwaysOnTop(keepWindowOnTopBox.isSelected()));
+        browserCombo = new JComboBox<>(new String[]{"Chrome", "Edge", "Firefox", "Safari", "System default"});
 
         lightThemeRadio = new JRadioButton(ThemeMode.LIGHT.getLabel());
         darkThemeRadio = new JRadioButton(ThemeMode.DARK.getLabel());
         systemThemeRadio = new JRadioButton(ThemeMode.SYSTEM.getLabel());
+        lightThemeRadio.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        darkThemeRadio.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        systemThemeRadio.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         ButtonGroup themeGroup = new ButtonGroup();
         themeGroup.add(lightThemeRadio);
         themeGroup.add(darkThemeRadio);
@@ -85,22 +111,34 @@ public class SettingsPanel extends JPanel {
         lightThemeRadio.addActionListener(e -> onThemeSelected(ThemeMode.LIGHT));
         darkThemeRadio.addActionListener(e -> onThemeSelected(ThemeMode.DARK));
         systemThemeRadio.addActionListener(e -> onThemeSelected(ThemeMode.SYSTEM));
+        browserCombo.addActionListener(e -> {
+            if (!loadingPrefs) {
+                persistPreferences();
+            }
+        });
 
-        statusArea = new JTextArea(8, 50);
+        statusArea = new JTextArea(5, 50);
         statusArea.setEditable(false);
+        statusArea.setFocusable(false);
         statusArea.setLineWrap(true);
         statusArea.setWrapStyleWord(true);
-        statusArea.setText("Theme changes apply immediately and are remembered after restart.\n"
-                + "Accent color, font size, and density options come next after you approve theme switching.\n");
+        statusArea.setText("Theme and default browser save to your account when signed in.\n");
 
-        testBackendButton = new JButton("Test Backend Connection");
-        saveButton = new JButton("Save Settings (demo)");
-        saveButton.setBackground(AppColors.ACCENT);
-        saveButton.setForeground(Color.WHITE);
-        saveButton.setFocusPainted(false);
+        testBackendButton = com.aitestpro.desktop.ui.components.UiKit.secondaryButton("Test Backend Connection");
+        saveButton = com.aitestpro.desktop.ui.components.UiKit.primaryButton("Save Preferences");
+        cancelButton = com.aitestpro.desktop.ui.components.UiKit.secondaryButton("Cancel");
+        handCursor(testBackendButton);
+        handCursor(saveButton);
+        handCursor(cancelButton);
 
         testBackendButton.addActionListener(e -> testBackend());
-        saveButton.addActionListener(e -> saveDemoSettings());
+        saveButton.addActionListener(e -> persistPreferences());
+        cancelButton.addActionListener(e -> {
+            loadServerPreferences();
+            selectThemeRadio(ThemeManager.getMode());
+            statusLabel.setText("Changes discarded");
+            statusLabel.setForeground(AppColors.TEXT_SECONDARY);
+        });
 
         ThemeManager.addListener(mode -> {
             applyingThemeUi = true;
@@ -111,14 +149,37 @@ public class SettingsPanel extends JPanel {
                 statusLabel.setText("Theme: " + mode.getLabel());
                 statusLabel.setForeground(AppColors.TEXT_SECONDARY);
                 saveButton.setBackground(AppColors.ACCENT);
+                saveButton.setForeground(Color.WHITE);
                 repaint();
             } finally {
                 applyingThemeUi = false;
             }
         });
         updateThemeHint(ThemeManager.getMode());
+        refreshProfileLabel();
+        loadServerPreferences();
 
-        add(new JScrollPane(buildBody()), BorderLayout.CENTER);
+        JScrollPane pageScroll = new JScrollPane(buildBody());
+        pageScroll.setBorder(BorderFactory.createEmptyBorder());
+        pageScroll.setWheelScrollingEnabled(true);
+        pageScroll.getViewport().setScrollMode(javax.swing.JViewport.SIMPLE_SCROLL_MODE);
+        pageScroll.getVerticalScrollBar().setUnitIncrement(28);
+        NestedScrollFix.install(pageScroll);
+        add(pageScroll, BorderLayout.CENTER);
+
+        // Match main frame: never start with always-on-top stealing the cursor.
+        SwingUtilities.invokeLater(() -> applyAlwaysOnTop(false));
+    }
+
+    private static void handCursor(JButton button) {
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+    }
+
+    private void applyAlwaysOnTop(boolean onTop) {
+        JFrame frame = (JFrame) SwingUtilities.getWindowAncestor(this);
+        if (frame != null) {
+            frame.setAlwaysOnTop(onTop);
+        }
     }
 
     private JPanel buildHeader() {
@@ -126,21 +187,12 @@ public class SettingsPanel extends JPanel {
         header.setOpaque(false);
         header.setBorder(BorderFactory.createEmptyBorder(0, 0, 20, 0));
 
-        JPanel titles = new JPanel();
-        titles.setOpaque(false);
-        titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
-
-        JLabel title = new JLabel("Settings");
-        title.setFont(title.getFont().deriveFont(Font.BOLD, 28f));
-        title.setForeground(AppColors.TEXT_PRIMARY);
-
-        JLabel subtitle = new JLabel("Appearance & Personalization  ·  connection preferences");
-        subtitle.setFont(subtitle.getFont().deriveFont(14f));
-        subtitle.setForeground(AppColors.TEXT_SECONDARY);
-        subtitle.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
-
-        titles.add(title);
-        titles.add(subtitle);
+        JPanel titles = com.aitestpro.desktop.ui.components.UiKit.pageHeader(
+                "Settings",
+                "Profile · theme · browser · password");
+        profileLabel.setForeground(AppColors.TEXT_SECONDARY);
+        profileLabel.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
+        titles.add(profileLabel, BorderLayout.SOUTH);
         header.add(titles, BorderLayout.WEST);
 
         statusLabel.setFont(statusLabel.getFont().deriveFont(Font.BOLD, 13f));
@@ -166,6 +218,24 @@ public class SettingsPanel extends JPanel {
         gbc.insets = new Insets(0, 0, 8, 0);
 
         int row = 0;
+        row = addSection(fields, gbc, row, "Account");
+        gbc.gridy = row++;
+        JPanel accountRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        accountRow.setOpaque(false);
+        JButton changePassword = com.aitestpro.desktop.ui.components.UiKit.secondaryButton("Change Password");
+        JButton signOut = com.aitestpro.desktop.ui.components.UiKit.secondaryButton("Sign Out");
+        handCursor(changePassword);
+        handCursor(signOut);
+        changePassword.addActionListener(e -> changePasswordDialog());
+        signOut.addActionListener(e -> {
+            if (onSignOut != null) {
+                onSignOut.run();
+            }
+        });
+        accountRow.add(changePassword);
+        accountRow.add(signOut);
+        fields.add(accountRow, gbc);
+
         row = addSection(fields, gbc, row, "Appearance & Personalization");
         gbc.gridy = row++;
         fields.add(label("Theme"), gbc);
@@ -179,17 +249,14 @@ public class SettingsPanel extends JPanel {
         gbc.gridy = row++;
         themeHintLabel.setForeground(AppColors.TEXT_SECONDARY);
         fields.add(themeHintLabel, gbc);
-        gbc.gridy = row++;
-        JLabel comingSoon = new JLabel("Next after review: accent color, text size, density, sidebar layout.");
-        comingSoon.setForeground(AppColors.WARNING);
-        fields.add(comingSoon, gbc);
+        row = addField(fields, gbc, row, "Default Browser (for bug environment notes)", browserCombo);
 
         row = addSection(fields, gbc, row, "Backend API");
         row = addField(fields, gbc, row, "Backend URL", backendUrlField);
-        row = addSection(fields, gbc, row, "AI Provider");
-        row = addField(fields, gbc, row, "Provider", aiProviderCombo);
-        row = addField(fields, gbc, row, "API key (not saved to project files)", aiApiKeyField);
-        row = addSection(fields, gbc, row, "MySQL");
+        row = addSection(fields, gbc, row, "AI Provider (key stays on the server)");
+        row = addField(fields, gbc, row, "Provider (desktop display only)", aiProviderCombo);
+        row = addField(fields, gbc, row, "Local note only — do not put keys in Git", aiApiKeyField);
+        row = addSection(fields, gbc, row, "MySQL (Workbench uses the same schema)");
         row = addField(fields, gbc, row, "Host", dbHostField);
         row = addField(fields, gbc, row, "Database", dbNameField);
         row = addField(fields, gbc, row, "Username", dbUserField);
@@ -200,18 +267,166 @@ public class SettingsPanel extends JPanel {
         gbc.gridy = row++;
         fields.add(label("Status / diagnostics"), gbc);
         gbc.gridy = row;
-        gbc.weighty = 1;
-        gbc.fill = GridBagConstraints.BOTH;
-        fields.add(new JScrollPane(statusArea), gbc);
+        gbc.weighty = 0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        // Fixed height — a weighty nested scroll used to expand over the page and
+        // eat mouse-wheel / click targeting for the controls above.
+        JScrollPane statusScroll = new JScrollPane(statusArea);
+        statusScroll.setPreferredSize(new Dimension(100, 120));
+        statusScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 140));
+        statusScroll.setWheelScrollingEnabled(true);
+        fields.add(statusScroll, gbc);
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         buttons.setOpaque(false);
         buttons.add(testBackendButton);
+        buttons.add(cancelButton);
         buttons.add(saveButton);
 
         card.add(fields, BorderLayout.CENTER);
         card.add(buttons, BorderLayout.SOUTH);
         return card;
+    }
+
+    private void refreshProfileLabel() {
+        if (UserSession.isSignedIn()) {
+            profileLabel.setText("Signed in as " + UserSession.getFullName()
+                    + " (" + UserSession.getUsername() + ")");
+        } else {
+            profileLabel.setText("Not signed in");
+        }
+    }
+
+    private void loadServerPreferences() {
+        if (!UserSession.isSignedIn()) {
+            return;
+        }
+        SwingWorker<JsonNode, Void> worker = new SwingWorker<>() {
+            @Override
+            protected JsonNode doInBackground() throws Exception {
+                return apiClient.getPreferences();
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    JsonNode prefs = get();
+                    loadingPrefs = true;
+                    String theme = prefs.path("theme").asText("SYSTEM");
+                    ThemeMode mode = switch (theme) {
+                        case "LIGHT" -> ThemeMode.LIGHT;
+                        case "DARK" -> ThemeMode.DARK;
+                        default -> ThemeMode.SYSTEM;
+                    };
+                    ThemeManager.setMode(mode);
+                    selectThemeRadio(mode);
+                    String browser = prefs.path("defaultBrowser").asText("");
+                    if (!browser.isBlank()) {
+                        browserCombo.setSelectedItem(browser);
+                    }
+                    statusArea.append("Loaded preferences from MySQL.\n");
+                } catch (Exception ex) {
+                    statusArea.append("Could not load preferences: " + ex.getMessage() + "\n");
+                } finally {
+                    loadingPrefs = false;
+                }
+            }
+        };
+        worker.execute();
+    }
+
+    private void persistPreferences() {
+        ThemeMode mode = ThemeManager.getMode();
+        String theme = switch (mode) {
+            case LIGHT -> "LIGHT";
+            case DARK -> "DARK";
+            default -> "SYSTEM";
+        };
+        String browser = String.valueOf(browserCombo.getSelectedItem());
+        if (!UserSession.isSignedIn()) {
+            statusArea.append("Theme saved locally. Sign in to store browser preference on the server.\n");
+            return;
+        }
+        SwingWorker<JsonNode, Void> worker = new SwingWorker<>() {
+            @Override
+            protected JsonNode doInBackground() throws Exception {
+                return apiClient.updatePreferences(theme, browser);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    statusLabel.setText("Preferences saved");
+                    statusLabel.setForeground(AppColors.SUCCESS);
+                    statusArea.append("Saved theme=" + theme + ", browser=" + browser + " to user_preferences.\n");
+                } catch (Exception ex) {
+                    statusLabel.setText("Save failed");
+                    statusLabel.setForeground(AppColors.DANGER);
+                    statusArea.append("Save failed: " + root(ex) + "\n");
+                }
+            }
+        };
+        worker.execute();
+    }
+
+    private void changePasswordDialog() {
+        JPasswordField current = new JPasswordField();
+        JPasswordField next = new JPasswordField();
+        JPasswordField confirm = new JPasswordField();
+        JPanel form = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1;
+        gbc.insets = new Insets(4, 0, 4, 0);
+        int row = 0;
+        gbc.gridy = row++;
+        form.add(new JLabel("Current password"), gbc);
+        gbc.gridy = row++;
+        form.add(current, gbc);
+        gbc.gridy = row++;
+        form.add(new JLabel("New password (min 8)"), gbc);
+        gbc.gridy = row++;
+        form.add(next, gbc);
+        gbc.gridy = row++;
+        form.add(new JLabel("Confirm new password"), gbc);
+        gbc.gridy = row;
+        form.add(confirm, gbc);
+
+        int ok = JOptionPane.showConfirmDialog(this, form, "Change Password",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (ok != JOptionPane.OK_OPTION) {
+            return;
+        }
+        String n1 = new String(next.getPassword());
+        String n2 = new String(confirm.getPassword());
+        if (!n1.equals(n2)) {
+            JOptionPane.showMessageDialog(this, "New passwords do not match.", "Change Password",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        SwingWorker<Void, Void> worker = new SwingWorker<>() {
+            @Override
+            protected Void doInBackground() throws Exception {
+                apiClient.changePassword(new String(current.getPassword()), n1);
+                return null;
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    JOptionPane.showMessageDialog(SettingsPanel.this,
+                            "Password updated. Use it next time you sign in.",
+                            "Change Password", JOptionPane.INFORMATION_MESSAGE);
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(SettingsPanel.this, root(ex),
+                            "Change Password", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        };
+        worker.execute();
     }
 
     private void onThemeSelected(ThemeMode mode) {
@@ -223,6 +438,7 @@ public class SettingsPanel extends JPanel {
                 + (ThemeManager.isDark() ? " (dark effective)\n" : " (light effective)\n"));
         statusLabel.setText("Theme applied · " + mode.getLabel());
         statusLabel.setForeground(AppColors.SUCCESS);
+        persistPreferences();
     }
 
     private void selectThemeRadio(ThemeMode mode) {
@@ -310,28 +526,15 @@ public class SettingsPanel extends JPanel {
         worker.execute();
     }
 
-    private void saveDemoSettings() {
-        statusArea.setText("""
-                DEMO CONNECTION SETTINGS (in-memory)
-                ------------------------------------
-                Backend URL : %s
-                AI Provider : %s
-                Theme       : %s (persisted via Preferences)
-                Always on top: %s
-                """.formatted(
-                backendUrlField.getText().trim(),
-                aiProviderCombo.getSelectedItem(),
-                ThemeManager.getMode().getLabel(),
-                keepWindowOnTopBox.isSelected()
-        ));
-        statusLabel.setText("Demo settings noted");
-        statusLabel.setForeground(AppColors.SUCCESS);
-        JOptionPane.showMessageDialog(
-                this,
-                "Theme is already saved automatically.\nConnection fields remain demo/in-memory for now.",
-                "Saved",
-                JOptionPane.INFORMATION_MESSAGE
-        );
+    private static String root(Throwable ex) {
+        Throwable t = ex;
+        while (t.getCause() != null) {
+            t = t.getCause();
+        }
+        if (t instanceof ApiException api) {
+            return api.getMessage();
+        }
+        return t.getMessage() == null ? t.toString() : t.getMessage();
     }
 
     private JLabel label(String text) {

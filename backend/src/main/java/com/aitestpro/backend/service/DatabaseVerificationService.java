@@ -140,7 +140,6 @@ public class DatabaseVerificationService {
         if (message == null) {
             return "Database connection failed";
         }
-        // Never leak credentials that may appear in JDBC URLs.
         return message.replaceAll("(?i)password=[^;&\\s]+", "password=***");
     }
 }

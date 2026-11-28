@@ -17,10 +17,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.prefs.Preferences;
 
-/**
- * Central appearance controller for AI TestPro.
- * Phase 1: Light / Dark / System with instant preview and Preferences persistence.
- */
+/** Look-and-feel / theme controller. */
 public final class ThemeManager {
 
     private static final Preferences PREFS = Preferences.userRoot().node("com/aitestpro/desktop/appearance");
@@ -116,13 +113,53 @@ public final class ThemeManager {
                 AppColors.applyLightPalette();
             }
             darkActive = dark;
-            UIManager.put("Component.arc", 10);
-            UIManager.put("Button.arc", 10);
-            UIManager.put("TextComponent.arc", 10);
-            UIManager.put("ScrollBar.width", 12);
+            applySaasUiDefaults();
         } catch (Exception ex) {
             throw new IllegalStateException("Could not apply theme: " + ex.getMessage(), ex);
         }
+    }
+
+    /** FlatLaf knobs for a professional Jira/TestRail-like desktop feel. */
+    private static void applySaasUiDefaults() {
+        UIManager.put("Component.arc", 8);
+        UIManager.put("Button.arc", 6);
+        UIManager.put("TextComponent.arc", 6);
+        UIManager.put("ScrollBar.width", 12);
+        UIManager.put("ScrollBar.thumbArc", 999);
+        UIManager.put("ScrollBar.trackArc", 999);
+        UIManager.put("Component.focusWidth", 1);
+        UIManager.put("Component.innerFocusWidth", 0);
+        UIManager.put("Button.innerFocusWidth", 0);
+        UIManager.put("Table.showHorizontalLines", true);
+        UIManager.put("Table.showVerticalLines", false);
+        UIManager.put("Table.rowHeight", 34);
+        UIManager.put("Table.intercellSpacing", new java.awt.Dimension(0, 1));
+        UIManager.put("TableHeader.height", 36);
+        UIManager.put("TabbedPane.tabHeight", 36);
+        UIManager.put("TabbedPane.tabArc", 6);
+        UIManager.put("TabbedPane.selectedBackground", AppColors.ACCENT_SOFT);
+        UIManager.put("TabbedPane.hoverColor", AppColors.CONTENT_BG);
+        UIManager.put("Component.arrowType", "chevron");
+        UIManager.put("Button.minimumWidth", 72);
+        UIManager.put("defaultFont", UIManager.getFont("defaultFont") == null
+                ? new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 13)
+                : UIManager.getFont("defaultFont").deriveFont(13f));
+
+        UIManager.put("Component.focusColor", AppColors.ACCENT);
+        UIManager.put("Button.default.background", AppColors.ACCENT);
+        UIManager.put("Button.default.foreground", Color.WHITE);
+        UIManager.put("Table.selectionBackground", AppColors.ACCENT_SOFT);
+        UIManager.put("Table.selectionForeground", AppColors.TEXT_PRIMARY);
+        UIManager.put("Table.background", AppColors.CARD_BG);
+        UIManager.put("TableHeader.background", AppColors.CONTENT_BG);
+        UIManager.put("TableHeader.foreground", AppColors.TEXT_SECONDARY);
+        UIManager.put("Panel.background", AppColors.CONTENT_BG);
+        UIManager.put("TextField.background", AppColors.CARD_BG);
+        UIManager.put("PasswordField.background", AppColors.CARD_BG);
+        UIManager.put("TextArea.background", AppColors.CARD_BG);
+        UIManager.put("ComboBox.background", AppColors.CARD_BG);
+        UIManager.put("ProgressBar.foreground", AppColors.ACCENT);
+        UIManager.put("ProgressBar.background", AppColors.ACCENT_SOFT);
     }
 
     private static void refreshOpenWindows(Palette previous) {
@@ -156,6 +193,9 @@ public final class ThemeManager {
                     c.setForeground(mappedFg);
                 }
             }
+            if (c instanceof com.aitestpro.desktop.ui.components.GradientPanel gp) {
+                gp.refreshThemeColors();
+            }
         }
     }
 
@@ -174,6 +214,7 @@ public final class ThemeManager {
             Color textPrimary,
             Color textSecondary,
             Color accent,
+            Color accentSoft,
             Color sidebarBg,
             Color sidebarActive,
             Color sidebarText,
@@ -186,6 +227,7 @@ public final class ThemeManager {
                     AppColors.TEXT_PRIMARY,
                     AppColors.TEXT_SECONDARY,
                     AppColors.ACCENT,
+                    AppColors.ACCENT_SOFT,
                     AppColors.SIDEBAR_BG,
                     AppColors.SIDEBAR_ACTIVE,
                     AppColors.SIDEBAR_TEXT,
@@ -208,6 +250,9 @@ public final class ThemeManager {
             }
             if (same(current, accent)) {
                 return AppColors.ACCENT;
+            }
+            if (same(current, accentSoft)) {
+                return AppColors.ACCENT_SOFT;
             }
             return null;
         }

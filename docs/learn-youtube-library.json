@@ -1,0 +1,842 @@
+[
+    {
+        "videoId":  "0dpC4snIWEE",
+        "title":  "Why Testing Matters More in the AI Era | Software Testing Full Course",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "E2t5XbWwj7I",
+        "title":  "Software Testing Tutorial Introduction and Course Topics - Software Testing Bootcamp",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "qQfFp_GORpY",
+        "title":  "Software Testing Tutorial #1 - What is Software Testing | With Examples",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "MoQMRVXs-lo",
+        "title":  "Software Testing Tutorial #2 - What is Manual Testing | With Examples",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "zxnaG2iBves",
+        "title":  "Software Testing Tutorial #3 - Objectives of Software Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "TTBNMH8igEU",
+        "title":  "Software Testing Tutorial #4 - Importance of Software Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "Tmh5cRGR0bg",
+        "title":  "Software Testing Tutorial #5 - Seven Principles of Software Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "PXms5QW4-A4",
+        "title":  "Software Testing Tutorial #6 - Software Development Life Cycle (SDLC)",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "Kf-XaEkvPLw",
+        "title":  "Software Testing Tutorial #7 - Software Testing Life Cycle (STLC)",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "R7RzaLAl99k",
+        "title":  "Software Testing Tutorial #8 - Waterfall Model in Software Engineering",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "xmrTO6yt14g",
+        "title":  "Software Testing Tutorial #9 - V Model in Software Engineering",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "u0a0necERpw",
+        "title":  "Software Testing Tutorial #10 - Iterative Model in Software Engineering",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "K17HSo6O7yk",
+        "title":  "Software Testing Tutorial #11 - Levels in Software Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "MMWXr2Ddzow",
+        "title":  "Software Testing Tutorial #12 - What is Unit Testing/Component Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "tWZqw9CQfFE",
+        "title":  "Software Testing Tutorial #13 - What is Integration Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "COTmQt2EZek",
+        "title":  "Software Testing Tutorial #14 - What is System Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "Cwteudj4Ffs",
+        "title":  "Software Testing Tutorial #15 - What is Acceptance Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "YdZ-sduNb48",
+        "title":  "Software Testing Tutorial #16 - Types of Software Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "10GMNDOjpYU",
+        "title":  "Software Testing Tutorial #17 - What is Functional Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "uxarWh-JsiQ",
+        "title":  "Software Testing Tutorial #18 - What is Black Box Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "a-nn_lXf1uA",
+        "title":  "Software Testing Tutorial #19 - What is White Box Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "sfsrH2wZ9qY",
+        "title":  "Software Testing Tutorial #20 - Black Box Testing vs White Box Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "MfRG41f9JAc",
+        "title":  "Software Testing Tutorial #21 - What is Non Functional Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "x4KSkhNqB3s",
+        "title":  "Software Testing Tutorial #22 - Functional Testing vs Non Functional Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "xF1Jp_6ZRWw",
+        "title":  "Software Testing Tutorial #23 - What is Regression Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "IQ8dSxQcJyE",
+        "title":  "Software Testing Tutorial #24 - Regression Testing in Agile Development",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "oyoEqZSjhWc",
+        "title":  "Software Testing Tutorial #25 - Retesting Vs Regression Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "h6STkbe25dU",
+        "title":  "Software Testing Tutorial #26 - Smoke Testing Vs Sanity Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "UeMBhDwmOrE",
+        "title":  "Software Testing Tutorial #27 - Verification and Validation in Software Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "WVW4r2QWZkw",
+        "title":  "Software Testing Tutorial #28 - End to End Testing in Software Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "PohaPW33Q7o",
+        "title":  "Software Testing Tutorial #29 - What is Exploratory Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "oYwijhYMYMw",
+        "title":  "Software Testing Tutorial #30 - What is a Test Case",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "bYfKHh30qZk",
+        "title":  "Software Testing Tutorial #31 - Test Scenario Vs Test Case",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "jNUbb7C7FQU",
+        "title":  "Software Testing Tutorial #32 - How to Write Test Cases",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "AxxkgxRsdqY",
+        "title":  "Software Testing Tutorial #33 - Different Test Design Techniques",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "gXZgInvjaqc",
+        "title":  "Software Testing Tutorial #34 - Equivalence Partitioning in Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "DpDgaGP-jsQ",
+        "title":  "Software Testing Tutorial #35 - Boundary Value Analysis in Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "jlbH9Wm0Z9U",
+        "title":  "Software Testing Tutorial #36 - Decision Table Testing in Software Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "ZWGiBbZdO1Q",
+        "title":  "Software Testing Tutorial #37 - State Transition Testing Technique",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "buspqspq6DU",
+        "title":  "Software Testing Tutorial #38 - What is Test Plan in Software Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "fqBQBhdZ3x0",
+        "title":  "Software Testing Tutorial#39 - What is Test Strategy in Software Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "RoncJ3S9gHY",
+        "title":  "Software Testing Tutorial #40 - Test Plan vs Test Strategy",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "R-Hzh5CTdq0",
+        "title":  "Software Testing Tutorial #41 - What is Defect in Software Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "ymk9a6FCtAg",
+        "title":  "Software Testing Tutorial #42 - Defect Bug Error Failure in Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "SdrAF8EyEQc",
+        "title":  "Software Testing Tutorial#43 - Severity and Priority in Software Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "wJUQ45dGkS8",
+        "title":  "Software Testing Tutorial #44 - Defect Life Cycle in Software Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "rTmEUiWwgLs",
+        "title":  "Software Testing Tutorial #45 - How to Write a Good Defect Report",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "edFHgGj1M-c",
+        "title":  "Software Testing Tutorial #46 - Test Summary Report in Software Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "hYpx8l7KgAs",
+        "title":  "Software Testing Tutorial #47 - What is Agile Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "AA3mvKlR8-8",
+        "title":  "Software Testing Tutorial #48 - What is Database Testing",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "qze2Bv5dneg",
+        "title":  "AI Writes 76% More Code! But Who Tests It?",
+        "section":  "bootcamp",
+        "sectionTitle":  "Software Testing Bootcamp",
+        "author":  "Software Testing Mentor"
+    },
+    {
+        "videoId":  "oBipFAVwTWs",
+        "title":  "What is QA? [Video Games Quality Assurance]",
+        "section":  "types",
+        "sectionTitle":  "Test Levels \u0026 Types",
+        "author":  "How Real Life Works"
+    },
+    {
+        "videoId":  "s40qD-9-IxY",
+        "title":  "Day in the Life as QA Tester [Video Games QA Tester]",
+        "section":  "types",
+        "sectionTitle":  "Test Levels \u0026 Types",
+        "author":  "How Real Life Works"
+    },
+    {
+        "videoId":  "n81GxMaHHmo",
+        "title":  "How to Become a Game Tester? [Game QA tester]",
+        "section":  "types",
+        "sectionTitle":  "Test Levels \u0026 Types",
+        "author":  "How Real Life Works"
+    },
+    {
+        "videoId":  "qR8EzDzqBhI",
+        "title":  "Why is QA important? [Video Game Testing]",
+        "section":  "types",
+        "sectionTitle":  "Test Levels \u0026 Types",
+        "author":  "How Real Life Works"
+    },
+    {
+        "videoId":  "scMftcxmVxU",
+        "title":  "QA vs QC vs Testing [Video Game Quality Assurance]",
+        "section":  "types",
+        "sectionTitle":  "Test Levels \u0026 Types",
+        "author":  "How Real Life Works"
+    },
+    {
+        "videoId":  "EG-0J082uFs",
+        "title":  "Video Game Debugging: How Games Are Tested?",
+        "section":  "types",
+        "sectionTitle":  "Test Levels \u0026 Types",
+        "author":  "How Real Life Works"
+    },
+    {
+        "videoId":  "80gGjTlgC4g",
+        "title":  "What is Beta Testing? [Video Game Quality Assurance]",
+        "section":  "types",
+        "sectionTitle":  "Test Levels \u0026 Types",
+        "author":  "How Real Life Works"
+    },
+    {
+        "videoId":  "5QT1PUfb-t4",
+        "title":  "Video Game QA Tester Career Path [Video Game Quality Assurance]",
+        "section":  "types",
+        "sectionTitle":  "Test Levels \u0026 Types",
+        "author":  "How Real Life Works"
+    },
+    {
+        "videoId":  "Uk8iDmacN0U",
+        "title":  "Life Cycle of Automation Testing  | Automation Testing Tutorial for Beginners |  Day 1",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "nvARtAzrlwA",
+        "title":  "Top 3 Books on Automation Testing | Automation Testing Tutorial for Beginners |  Day 2",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "sVg61q1vpKg",
+        "title":  "How to Learn Automation Testing | Automation Testing Tutorial for Beginners |  Day 3",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "-OL894kV7og",
+        "title":  "TOP Automation Tools For Software Testing | Automation Testing Tutorial for Beginners |  Day 4",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "8V8Ci2bYvZ8",
+        "title":  "Cypress Tutorial For Beginners (Running Your First TestCase) | Automation Testing Tutorials |  Day 5",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "-Hc7jWGAyzM",
+        "title":  "Must Have Skills For a Top Automation Tester | Automation Testing Tutorial for Beginners |  Day 6",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "MLVRlwBFBG4",
+        "title":  "How to Select Right Automation Testing Tool | Automation Testing Tutorial for Beginners |  Day 7",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "AQ207Zdhh2k",
+        "title":  "Where Should I Start For Automation Testing? | Automation Testing Tutorial for Beginners |  Day 8",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "4n3FFdoUqDE",
+        "title":  "How To Parse XML Response in Postman | Automation Testing Tutorial for Beginners |  Day 9",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "1Iux_cx4GHs",
+        "title":  "Locators in Selenium WebDriver | Ultimate Guide for Beginners |  Day 10",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "Mi1X8dsYSjQ",
+        "title":  "Mastering XPATH for Selenium Testers | Automation Testing Tutorial for Beginners |  Day 11",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "7V48gHFL-RQ",
+        "title":  "Top 29 Selenium Commands That You Should Know As QA | Day 12",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "cZW8UYCACs0",
+        "title":  "Waits in Selenium | How to Use Implicit and Explicit Wait | Day 13",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "EbuOPLokT0E",
+        "title":  "Automate TestCases using Selenium Exercise - Part 1 |  |  Day 14",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "Pfaf2THUf_M",
+        "title":  "Selenium Tutorial | Automate TestCases using Selenium Exercise - Part 2 with Solution | Day 15",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "fnfD4vXWCPc",
+        "title":  "How To Handle Alerts in Selenium | How To Handle Popup in Selenium |  Day16",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "tS_jtYYa_vg",
+        "title":  "Mouse Hover Action using Actions Class in Selenium WebDriver | Automation Tutorials | Day17",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "T4KWaKY3pFo",
+        "title":  "Zalenium | How To Set Your Selenium Grid using Zalenium | Day18 | Zalenium Docker Tutorial",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "h26wrTxF94k",
+        "title":  "What is TDD (Test Driven Development)? | How to do TDD with Example |  Day19",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "BvnbR6qAYto",
+        "title":  "What is Behaviour Driven Development(BDD) with Example | Automation Testing Tutorials | Day20",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "vG0RDOpagkw",
+        "title":  "Top 10 Selenium Exceptions | How to Handle Selenium Exception with Code | Day 21",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "8_C8as0lyXk",
+        "title":  "How to Handle Proxy in Selenium(with Demo) | Handle Proxy Authentication | Day 22",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "whklMaAn8JM",
+        "title":  "How to Take FullPage Screenshot in Selenium (using AShot) | Day 23",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "411c4I7w6VU",
+        "title":  "Difference Between FindElement and FindElements in Selenium | Find Element in Selenium| Day 24",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "yp4arICOXUQ",
+        "title":  "How to Read Excel File in Selenium with Apache POI(with Latest Version)[Download Code] | Day 25",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "c4v3P3CfE0U",
+        "title":  "Data Driven Framework in Selenium(with Example Code) |. Poi Java Tutorial | Day 26",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "bk8PUp7pWII",
+        "title":  "How To Handle Stale Element Exception in Selenium(With Code) |. Day 27",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "1BHXHGPCWnk",
+        "title":  "How to Use JavaScript Executor in Selenium | Javascript Executor in Selenium(With Code) | Day 28",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "U1jJsV_YKC8",
+        "title":  "Selenium Grid Tutorial For Beginners (Step By Step) With Demo in 5 min | Day 29",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "5HROcdUrQAM",
+        "title":  "How to Use WebdriverWait in Selenium (With Demo) |. Day 30",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "5PwTkb8fY5g",
+        "title":  "JIRA Interview Questions and Answers | Most Asked Questions for Freshers and Experienced | Part 1",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "6F8M6-4IGV0",
+        "title":  "Top 7 Test Automation Mistakes: How To Avoid Your Next Automation Fail.",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "mAhAFazrukc",
+        "title":  "9 Top Automated Testing Practices to Follow.",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "dlbkG5keG1g",
+        "title":  "What is Exploratory Testing? With Practical Example",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "fHYxqHMtBmM",
+        "title":  "9 Things I Wish I Knew When I Started as QA Engineer.",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "LxJi-FF8Sn8",
+        "title":  "What Do I look in a QA Tester while hiring as their QA Lead?",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "zPXJ5i5kG_4",
+        "title":  "5 Quick Tips TO ♠️ ACE AN INTERVIEW as QA Engineer.",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "qLZArtTme8M",
+        "title":  "How to Test a Mobile Application using BrowserStack? (With Checklist)",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "fVmHqtjFzbA",
+        "title":  "CURL API Testing Tutorial : How to Use CURL to Send API Requests?",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "vzGiNlqsBK0",
+        "title":  "How to Write a GREAT Software Tester RESUME? 🔥  | QA Resume for Freshers \u0026 Experienced",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "RIKv2ZBJg-A",
+        "title":  "What is Adhoc Testing? || Software Testing Interview Questions and Answers",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "aqDTnT-xNbg",
+        "title":  "Tell me About Yourself for QA Freshers / Experience [ Script with Common Mistakes, Sample Answers]",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "j1R0RGv9s10",
+        "title":  "5 Tips for writing Great QA Resumes",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "XDQcS88Ggak",
+        "title":  "Top Automation Engineer Interview Questions and Answers for 2-5 Year of Experience | Part 1 |",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "lhqBV2VQMaY",
+        "title":  "Must Watch Automation Engineer Interview Questions for 2-5 Years of Experience - Part 2",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "e6otrkQNaCA",
+        "title":  "Complete Roadmap to Become an API Tester | Learn API Testing in 2 months",
+        "section":  "advanced",
+        "sectionTitle":  "Advanced Testing",
+        "author":  "The Testing Academy"
+    },
+    {
+        "videoId":  "P31bOYX1lZE",
+        "title":  "Learn Software Testing as Absolute Beginner to Advance",
+        "section":  "bugs",
+        "sectionTitle":  "Bug Lifecycle",
+        "author":  "TheTestingAcademy Hindi"
+    },
+    {
+        "videoId":  "28hHc-K38ao",
+        "title":  "Lecture 2: What is Software Testing? | Job Ready Software Testing Course",
+        "section":  "bugs",
+        "sectionTitle":  "Bug Lifecycle",
+        "author":  "TheTestingAcademy Hindi"
+    },
+    {
+        "videoId":  "nAY-kU-1FOU",
+        "title":  "Lecture 3 : QA Skills, Career Path in QA | Complete Placement Course For Software Testing",
+        "section":  "bugs",
+        "sectionTitle":  "Bug Lifecycle",
+        "author":  "TheTestingAcademy Hindi"
+    },
+    {
+        "videoId":  "VIw6sRPlAJc",
+        "title":  "Lecture 4: Why Software Testing is Important \u0026 Its Benefits | Job Ready Software Testing Course",
+        "section":  "bugs",
+        "sectionTitle":  "Bug Lifecycle",
+        "author":  "TheTestingAcademy Hindi"
+    },
+    {
+        "videoId":  "da2XSE0_-S4",
+        "title":  "Types Of Testing In Software - Integration And Unit Testing",
+        "section":  "bugs",
+        "sectionTitle":  "Bug Lifecycle",
+        "author":  "TheTestingAcademy Hindi"
+    },
+    {
+        "videoId":  "FFuLKslV6yo",
+        "title":  "Integration Testing In Software Testing In Hindi",
+        "section":  "bugs",
+        "sectionTitle":  "Bug Lifecycle",
+        "author":  "TheTestingAcademy Hindi"
+    },
+    {
+        "videoId":  "9nQzw-uKBsA",
+        "title":  "System Testing In Software Testing In Hindi",
+        "section":  "bugs",
+        "sectionTitle":  "Bug Lifecycle",
+        "author":  "TheTestingAcademy Hindi"
+    },
+    {
+        "videoId":  "ZWrX0yqaqZk",
+        "title":  "Functional Testing And Non Functional Testing",
+        "section":  "bugs",
+        "sectionTitle":  "Bug Lifecycle",
+        "author":  "TheTestingAcademy Hindi"
+    },
+    {
+        "videoId":  "SbHI2b5y0Bw",
+        "title":  "SDLC Life Cycle Tutorial For Beginners",
+        "section":  "bugs",
+        "sectionTitle":  "Bug Lifecycle",
+        "author":  "TheTestingAcademy Hindi"
+    },
+    {
+        "videoId":  "LpBZM5H28Kg",
+        "title":  "Use Case Testing In Software Testing Hindi",
+        "section":  "bugs",
+        "sectionTitle":  "Bug Lifecycle",
+        "author":  "TheTestingAcademy Hindi"
+    },
+    {
+        "videoId":  "Ma5J7WZIRr4",
+        "title":  "Roles and Responsibilities Of Manual Tester",
+        "section":  "bugs",
+        "sectionTitle":  "Bug Lifecycle",
+        "author":  "TheTestingAcademy Hindi"
+    },
+    {
+        "videoId":  "4XNDXNBi454",
+        "title":  "Performance Testing and It\u0027s Types With Real life Examples | Software Testing",
+        "section":  "bugs",
+        "sectionTitle":  "Bug Lifecycle",
+        "author":  "TheTestingAcademy Hindi"
+    },
+    {
+        "videoId":  "pIE50bc8tDY",
+        "title":  "STLC in Software Testing in Hindi",
+        "section":  "bugs",
+        "sectionTitle":  "Bug Lifecycle",
+        "author":  "TheTestingAcademy Hindi"
+    },
+    {
+        "videoId":  "Kx5sgcakCAY",
+        "title":  "Software Testing Life Cycle in Hindi | STLC in Software Testing Part-2",
+        "section":  "bugs",
+        "sectionTitle":  "Bug Lifecycle",
+        "author":  "TheTestingAcademy Hindi"
+    },
+    {
+        "videoId":  "cEGDiogHGbk",
+        "title":  "LIVE Manual Testing Project with Start with End ( Add to Resume)",
+        "section":  "bugs",
+        "sectionTitle":  "Bug Lifecycle",
+        "author":  "TheTestingAcademy Hindi"
+    }
+]

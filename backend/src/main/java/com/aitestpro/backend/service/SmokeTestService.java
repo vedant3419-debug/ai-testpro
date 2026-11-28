@@ -65,12 +65,18 @@ public class SmokeTestService {
         run.setExecutedAt(Instant.now());
         run.setMessage(buildMessage(result, websiteUrl));
 
+        String finalUrl = result.finalUrl() == null || result.finalUrl().isBlank() ? websiteUrl : result.finalUrl();
         for (SmokeTestCaseResult c : result.cases()) {
+            String actual = c.getActualResult();
+            if ("SMK-Q03".equals(c.getTestId()) && "PASSED".equalsIgnoreCase(c.getStatus())) {
+                actual = "Started=" + websiteUrl + " | Final URL=" + finalUrl
+                        + (websiteUrl.equalsIgnoreCase(finalUrl) ? " (no redirect)" : " (redirected)");
+            }
             run.addCase(new SmokeTestRunCase(
                     c.getTestId(),
                     c.getScenario(),
                     c.getExpectedResult(),
-                    truncate(c.getActualResult(), 2000),
+                    truncate(actual, 2000),
                     SmokeCaseStatus.valueOf(c.getStatus()),
                     c.getDurationMs(),
                     c.getSortOrder(),
@@ -79,7 +85,7 @@ public class SmokeTestService {
         }
 
         SmokeTestRun saved = smokeTestRunRepository.save(run);
-        return toResponse(saved, project.getName());
+        return toResponse(saved, project.getName(), finalUrl);
     }
 
     @Transactional(readOnly = true)
@@ -88,87 +94,86 @@ public class SmokeTestService {
                 .orElseThrow(() -> new ResourceNotFoundException("Smoke run not found: " + runId));
         // Force load cases
         run.getCases().size();
-        return toResponse(run, run.getProject().getName());
+        String finalUrl = extractFinalUrl(run.getCases(), run.getWebsiteUrl());
+        return toResponse(run, run.getProject().getName(), finalUrl);
+    }
+
+    private String extractFinalUrl(List<SmokeTestRunCase> cases, String fallback) {
+        for (SmokeTestRunCase c : cases) {
+            String actual = c.getActualResult();
+            if (actual != null && actual.contains("Final URL=")) {
+                int idx = actual.indexOf("Final URL=");
+                String rest = actual.substring(idx + "Final URL=".length()).trim();
+                int cut = rest.indexOf(" | ");
+                if (cut > 0) {
+                    rest = rest.substring(0, cut);
+                }
+                int paren = rest.indexOf(" (");
+                if (paren > 0) {
+                    rest = rest.substring(0, paren);
+                }
+                if (!rest.isBlank()) {
+                    return rest.trim();
+                }
+            }
+        }
+        return fallback;
     }
 
     private List<SmokeTestStep> buildGenericSmokePack(String websiteUrl) {
         return List.of(
                 new SmokeTestStep(
-                        "SMK-001",
-                        "Website loads successfully",
-                        "Target URL opens without driver/page-load failure",
+                        "SMK-Q01",
+                        "Can I minimize and restore the results window without losing the current results?",
+                        "Results remain visible after minimize/restore of this window",
+                        AllowlistedActionType.MANUAL_REVIEW,
+                        null,
+                        false
+                ),
+                new SmokeTestStep(
+                        "SMK-Q02",
+                        "Can I paste a website URL and open it in the browser?",
+                        "Target URL opens successfully in the browser",
                         AllowlistedActionType.OPEN,
                         websiteUrl,
                         true
                 ),
                 new SmokeTestStep(
-                        "SMK-002",
-                        "Document ready state is complete",
-                        "document.readyState becomes complete within timeout",
+                        "SMK-Q03",
+                        "If the URL redirects, does it reach the expected page?",
+                        "Final URL after redirects is recorded and page is reachable",
                         AllowlistedActionType.WAIT_READY,
                         null,
                         true
                 ),
                 new SmokeTestStep(
-                        "SMK-003",
-                        "Page title is available",
-                        "Non-empty HTML document title",
-                        AllowlistedActionType.ASSERT_TITLE_NOT_EMPTY,
-                        null,
-                        true
-                ),
-                new SmokeTestStep(
-                        "SMK-004",
-                        "Main content is visible",
-                        "Visible body element with page content",
+                        "SMK-Q04",
+                        "Is the text visible and readable?",
+                        "Page body/text is visible and readable",
                         AllowlistedActionType.ASSERT_BODY_VISIBLE,
                         null,
                         true
                 ),
                 new SmokeTestStep(
-                        "SMK-005",
-                        "Navigation elements are present",
-                        "nav / header links / role=navigation detected when present",
-                        AllowlistedActionType.ASSERT_NAV_PRESENT,
+                        "SMK-Q05",
+                        "Are the text and controls free from overlap or clipping?",
+                        "No obvious overlap/clipping of text or controls (manual visual check)",
+                        AllowlistedActionType.MANUAL_REVIEW,
                         null,
                         false
                 ),
                 new SmokeTestStep(
-                        "SMK-006",
-                        "Important forms are visible",
-                        "At least one form landmark is visible when the site uses forms",
-                        AllowlistedActionType.ASSERT_FORM_PRESENT,
+                        "SMK-Q06",
+                        "Do the main controls work when clicked?",
+                        "Primary controls respond when clicked (manual interaction check)",
+                        AllowlistedActionType.MANUAL_REVIEW,
                         null,
-                        false
-                ),
-                new SmokeTestStep(
-                        "SMK-007",
-                        "Required input fields are available",
-                        "Visible text/search inputs when the page exposes them",
-                        AllowlistedActionType.ASSERT_INPUT_PRESENT,
-                        null,
-                        false
-                ),
-                new SmokeTestStep(
-                        "SMK-008",
-                        "Primary action buttons are visible and enabled",
-                        "Enabled button/submit/role=button control is present",
-                        AllowlistedActionType.ASSERT_BUTTON_ENABLED,
-                        null,
-                        false
-                ),
-                new SmokeTestStep(
-                        "SMK-009",
-                        "Basic authorized same-host navigation works",
-                        "Clicking a same-host link stays on the authorized host",
-                        AllowlistedActionType.SAFE_SAME_HOST_NAV,
-                        websiteUrl,
                         false
                 )
         );
     }
 
-    private SmokeTestResponse toResponse(SmokeTestRun run, String projectName) {
+    private SmokeTestResponse toResponse(SmokeTestRun run, String projectName, String finalUrl) {
         List<SmokeTestCaseResult> cases = new ArrayList<>();
         List<SmokeTestStepResult> legacySteps = new ArrayList<>();
         for (SmokeTestRunCase c : run.getCases()) {
@@ -206,7 +211,8 @@ public class SmokeTestService {
                 run.getSkippedCount(),
                 run.getBlockedCount(),
                 cases,
-                legacySteps
+                legacySteps,
+                finalUrl == null || finalUrl.isBlank() ? run.getWebsiteUrl() : finalUrl
         );
     }
 

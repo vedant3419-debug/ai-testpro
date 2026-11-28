@@ -14,6 +14,12 @@ spring:
     baseline-on-migrate: true
 
 aitestpro:
+  security:
+    enabled: false
+  mail:
+    mode: local
+    from: test@aitestpro.local
+    reset-token-minutes: 30
   automation:
     headless: true
     page-load-timeout-seconds: 5

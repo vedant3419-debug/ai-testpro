@@ -1,12 +1,5 @@
 package com.aitestpro.desktop.api;
 
-/**
- * Immutable result of a backend health check.
- *
- * OOP concepts:
- * - Encapsulation: private fields + getters.
- * - Composition: holds a {@link BackendStatus} enum instead of raw strings.
- */
 public class HealthCheckResult {
 
     private final BackendStatus status;

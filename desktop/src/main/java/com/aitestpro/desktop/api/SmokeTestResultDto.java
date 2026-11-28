@@ -9,6 +9,8 @@ public class SmokeTestResultDto {
     private Long projectId;
     private String projectName;
     private String websiteUrl;
+    /** Browser URL after navigation/redirects (recorded automatically). */
+    private String finalUrl;
     private String status;
     private long durationMs;
     private String screenshotPath;
@@ -53,6 +55,14 @@ public class SmokeTestResultDto {
 
     public void setWebsiteUrl(String websiteUrl) {
         this.websiteUrl = websiteUrl;
+    }
+
+    public String getFinalUrl() {
+        return finalUrl;
+    }
+
+    public void setFinalUrl(String finalUrl) {
+        this.finalUrl = finalUrl;
     }
 
     public String getStatus() {

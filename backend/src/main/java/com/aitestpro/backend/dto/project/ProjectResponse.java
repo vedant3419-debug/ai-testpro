@@ -1,7 +1,10 @@
 package com.aitestpro.backend.dto.project;
 
 import com.aitestpro.backend.domain.Project;
+import com.aitestpro.backend.domain.User;
 import com.aitestpro.backend.domain.enums.ProjectStatus;
+import com.aitestpro.backend.domain.enums.ProjectType;
+import com.aitestpro.backend.domain.enums.UserRole;
 
 import java.time.Instant;
 
@@ -10,7 +13,10 @@ public class ProjectResponse {
     private final Long id;
     private final String name;
     private final String description;
+    private final ProjectType projectType;
     private final String websiteUrl;
+    private final String buildVersion;
+    private final String platformNotes;
     private final ProjectStatus status;
     private final Long createdByUserId;
     private final String createdByUsername;
@@ -20,12 +26,19 @@ public class ProjectResponse {
     private final Instant deletedAt;
     private final Long deletedByUserId;
     private final String deletedByUsername;
+    private final Long lastUpdatedByUserId;
+    private final String lastUpdatedByName;
+    private final String lastUpdatedByRole;
+    private final boolean changedByDeveloper;
 
     private ProjectResponse(
             Long id,
             String name,
             String description,
+            ProjectType projectType,
             String websiteUrl,
+            String buildVersion,
+            String platformNotes,
             ProjectStatus status,
             Long createdByUserId,
             String createdByUsername,
@@ -34,12 +47,19 @@ public class ProjectResponse {
             boolean deleted,
             Instant deletedAt,
             Long deletedByUserId,
-            String deletedByUsername
+            String deletedByUsername,
+            Long lastUpdatedByUserId,
+            String lastUpdatedByName,
+            String lastUpdatedByRole,
+            boolean changedByDeveloper
     ) {
         this.id = id;
         this.name = name;
         this.description = description;
+        this.projectType = projectType;
         this.websiteUrl = websiteUrl;
+        this.buildVersion = buildVersion;
+        this.platformNotes = platformNotes;
         this.status = status;
         this.createdByUserId = createdByUserId;
         this.createdByUsername = createdByUsername;
@@ -49,16 +69,24 @@ public class ProjectResponse {
         this.deletedAt = deletedAt;
         this.deletedByUserId = deletedByUserId;
         this.deletedByUsername = deletedByUsername;
+        this.lastUpdatedByUserId = lastUpdatedByUserId;
+        this.lastUpdatedByName = lastUpdatedByName;
+        this.lastUpdatedByRole = lastUpdatedByRole;
+        this.changedByDeveloper = changedByDeveloper;
     }
 
     public static ProjectResponse from(Project project) {
         Long deletedById = project.getDeletedBy() == null ? null : project.getDeletedBy().getId();
         String deletedByName = project.getDeletedBy() == null ? null : project.getDeletedBy().getUsername();
+        User updated = project.getLastUpdatedBy() != null ? project.getLastUpdatedBy() : project.getCreatedBy();
         return new ProjectResponse(
                 project.getId(),
                 project.getName(),
                 project.getDescription(),
+                project.getProjectType() == null ? ProjectType.WEBSITE : project.getProjectType(),
                 project.getWebsiteUrl(),
+                project.getBuildVersion(),
+                project.getPlatformNotes(),
                 project.getStatus(),
                 project.getCreatedBy().getId(),
                 project.getCreatedBy().getUsername(),
@@ -67,8 +95,33 @@ public class ProjectResponse {
                 project.isDeleted(),
                 project.getDeletedAt(),
                 deletedById,
-                deletedByName
+                deletedByName,
+                updated == null ? null : updated.getId(),
+                personName(updated),
+                roleLabel(updated),
+                updated != null && updated.getRole() == UserRole.DEVELOPER
         );
+    }
+
+    private static String personName(User user) {
+        if (user == null) {
+            return null;
+        }
+        if (user.getFullName() != null && !user.getFullName().isBlank()) {
+            return user.getFullName();
+        }
+        return user.getUsername();
+    }
+
+    private static String roleLabel(User user) {
+        if (user == null || user.getRole() == null) {
+            return null;
+        }
+        return switch (user.getRole()) {
+            case DEVELOPER -> "Developer";
+            case ADMIN -> "Admin";
+            case QA_TESTER -> "Tester";
+        };
     }
 
     public Long getId() {
@@ -83,8 +136,20 @@ public class ProjectResponse {
         return description;
     }
 
+    public ProjectType getProjectType() {
+        return projectType;
+    }
+
     public String getWebsiteUrl() {
         return websiteUrl;
+    }
+
+    public String getBuildVersion() {
+        return buildVersion;
+    }
+
+    public String getPlatformNotes() {
+        return platformNotes;
     }
 
     public ProjectStatus getStatus() {
@@ -121,5 +186,21 @@ public class ProjectResponse {
 
     public String getDeletedByUsername() {
         return deletedByUsername;
+    }
+
+    public Long getLastUpdatedByUserId() {
+        return lastUpdatedByUserId;
+    }
+
+    public String getLastUpdatedByName() {
+        return lastUpdatedByName;
+    }
+
+    public String getLastUpdatedByRole() {
+        return lastUpdatedByRole;
+    }
+
+    public boolean isChangedByDeveloper() {
+        return changedByDeveloper;
     }
 }

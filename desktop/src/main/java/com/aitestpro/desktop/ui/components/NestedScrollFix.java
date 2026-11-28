@@ -12,10 +12,7 @@ import java.awt.event.MouseWheelEvent;
 import java.awt.event.MouseWheelListener;
 import java.util.WeakHashMap;
 
-/**
- * Fixes nested JScrollPane wheel conflicts so the parent page scrolls with
- * mouse wheel / touchpad when the cursor is over tables, text areas, lists, etc.
- */
+/** Nested JScrollPane mouse-wheel helper. */
 public final class NestedScrollFix {
 
     private static final WeakHashMap<JScrollPane, Boolean> INSTALLED = new WeakHashMap<>();

@@ -1,9 +1,6 @@
-package com.aitestpro.backend.automation;
+﻿package com.aitestpro.backend.automation;
 
-/**
- * Only these action types may be executed by the controlled automation engine.
- * Arbitrary AI-generated Java is never compiled or run.
- */
+/** Allowlisted browser actions for smoke tests. */
 public enum AllowlistedActionType {
     OPEN,
     CLICK,
@@ -16,5 +13,7 @@ public enum AllowlistedActionType {
     ASSERT_INPUT_PRESENT,
     ASSERT_BUTTON_ENABLED,
     SAFE_SAME_HOST_NAV,
-    SCREENSHOT
+    SCREENSHOT,
+    /** Not executed by Selenium — left for the tester to mark in the Results window. */
+    MANUAL_REVIEW
 }

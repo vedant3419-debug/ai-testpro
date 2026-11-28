@@ -1,6 +1,8 @@
 package com.aitestpro.backend.dto.project;
 
+import com.aitestpro.backend.domain.enums.ProjectType;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public class UpdateProjectRequest {
@@ -12,8 +14,17 @@ public class UpdateProjectRequest {
     @Size(max = 5000)
     private String description;
 
+    @NotNull
+    private ProjectType projectType = ProjectType.WEBSITE;
+
     @Size(max = 2048)
     private String websiteUrl;
+
+    @Size(max = 80)
+    private String buildVersion;
+
+    @Size(max = 500)
+    private String platformNotes;
 
     public String getName() {
         return name;
@@ -31,11 +42,35 @@ public class UpdateProjectRequest {
         this.description = description;
     }
 
+    public ProjectType getProjectType() {
+        return projectType;
+    }
+
+    public void setProjectType(ProjectType projectType) {
+        this.projectType = projectType;
+    }
+
     public String getWebsiteUrl() {
         return websiteUrl;
     }
 
     public void setWebsiteUrl(String websiteUrl) {
         this.websiteUrl = websiteUrl;
+    }
+
+    public String getBuildVersion() {
+        return buildVersion;
+    }
+
+    public void setBuildVersion(String buildVersion) {
+        this.buildVersion = buildVersion;
+    }
+
+    public String getPlatformNotes() {
+        return platformNotes;
+    }
+
+    public void setPlatformNotes(String platformNotes) {
+        this.platformNotes = platformNotes;
     }
 }

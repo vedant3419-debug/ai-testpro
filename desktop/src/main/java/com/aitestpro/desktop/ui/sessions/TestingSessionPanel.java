@@ -26,6 +26,7 @@ import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridBagConstraints;
@@ -36,7 +37,7 @@ import java.util.List;
 
 /**
  * Universal Testing Session — Phase B (Website).
- * Capture URL, start page, browser, instructions, and authorized scope.
+ * Capture URL, start page, browser, what to check, and what is allowed to test.
  * Plan generation / execution come in later phases.
  */
 public class TestingSessionPanel extends JPanel {
@@ -81,8 +82,8 @@ public class TestingSessionPanel extends JPanel {
         startPageField = new JTextField();
         projectCombo = new JComboBox<>();
         browserCombo = new JComboBox<>(new String[]{"CHROME", "EDGE", "FIREFOX"});
-        instructionsArea = area(6);
-        scopeArea = area(5);
+        instructionsArea = area(8);
+        scopeArea = area(6);
 
         newButton = new JButton("New Session");
         saveButton = new JButton("Save Draft");
@@ -154,7 +155,7 @@ public class TestingSessionPanel extends JPanel {
         title.setForeground(AppColors.TEXT_PRIMARY);
 
         JLabel subtitle = new JLabel(
-                "Website sessions  ·  define URL, start page, browser, instructions & authorized scope"
+                "Website sessions  ·  set the URL, what to check, and what you are allowed to test"
         );
         subtitle.setFont(subtitle.getFont().deriveFont(14f));
         subtitle.setForeground(AppColors.TEXT_SECONDARY);
@@ -192,6 +193,7 @@ public class TestingSessionPanel extends JPanel {
         gbc.gridx = 0;
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.weightx = 1;
+        gbc.weighty = 0;
         gbc.insets = new Insets(0, 0, 8, 0);
 
         int row = 0;
@@ -234,20 +236,41 @@ public class TestingSessionPanel extends JPanel {
         fields.add(browserCombo, gbc);
 
         gbc.gridy = row++;
-        fields.add(label("Testing instructions"), gbc);
+        fields.add(label("What should we check?"), gbc);
         gbc.gridy = row++;
-        gbc.weighty = 0.45;
-        gbc.fill = GridBagConstraints.BOTH;
-        fields.add(new JScrollPane(instructionsArea), gbc);
+        gbc.insets = new Insets(0, 0, 4, 0);
+        JLabel instructionsHint = new JLabel(
+                "List each check on its own line. Enter adds a new line; long lines wrap."
+        );
+        instructionsHint.setForeground(AppColors.TEXT_SECONDARY);
+        fields.add(instructionsHint, gbc);
+        gbc.gridy = row++;
+        gbc.insets = new Insets(0, 0, 8, 0);
+        // Fixed height (HORIZONTAL only) so GridBag cannot crush this to one line.
+        instructionsArea.setToolTipText("What should we check? Enter = new line. At least 4 lines stay visible.");
+        fields.add(tallScroll(instructionsArea, 6), gbc);
 
         gbc.gridy = row++;
-        gbc.weighty = 0;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        fields.add(label("Authorized testing scope"), gbc);
+        fields.add(label("What are we allowed to test?"), gbc);
         gbc.gridy = row++;
-        gbc.weighty = 0.35;
+        gbc.insets = new Insets(0, 0, 4, 0);
+        JLabel scopeHint = new JLabel(
+                "Say what is in scope and what is off-limits (e.g. public pages only — no payments or real logins)."
+        );
+        scopeHint.setForeground(AppColors.TEXT_SECONDARY);
+        fields.add(scopeHint, gbc);
+        gbc.gridy = row++;
+        gbc.insets = new Insets(0, 0, 8, 0);
+        scopeArea.setToolTipText("What are we allowed to test? Enter = new line. At least 4 lines stay visible.");
+        fields.add(tallScroll(scopeArea, 4), gbc);
+
+        // Spacer so leftover vertical space does not stretch the text areas.
+        gbc.gridy = row++;
+        gbc.weighty = 1;
         gbc.fill = GridBagConstraints.BOTH;
-        fields.add(new JScrollPane(scopeArea), gbc);
+        JPanel spacer = new JPanel();
+        spacer.setOpaque(false);
+        fields.add(spacer, gbc);
 
         JPanel notice = new JPanel();
         notice.setOpaque(false);
@@ -274,8 +297,17 @@ public class TestingSessionPanel extends JPanel {
         south.add(notice, BorderLayout.CENTER);
         south.add(buttons, BorderLayout.SOUTH);
 
+        // Form scrolls; Save Draft / Mark Ready stay pinned at the bottom on small windows.
+        JScrollPane fieldsScroll = new JScrollPane(fields);
+        fieldsScroll.setBorder(null);
+        fieldsScroll.setOpaque(false);
+        fieldsScroll.getViewport().setOpaque(false);
+        fieldsScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        fieldsScroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+        fieldsScroll.getVerticalScrollBar().setUnitIncrement(16);
+
         card.add(sectionTitle("Session setup"), BorderLayout.NORTH);
-        card.add(fields, BorderLayout.CENTER);
+        card.add(fieldsScroll, BorderLayout.CENTER);
         card.add(south, BorderLayout.SOUTH);
         return card;
     }
@@ -354,13 +386,13 @@ public class TestingSessionPanel extends JPanel {
         startPageField.setText("/");
         browserCombo.setSelectedItem("CHROME");
         instructionsArea.setText(
-                "Smoke-check the home page loads.\n"
-                        + "Verify page title is present.\n"
-                        + "Confirm key booking UI elements are visible."
+                "Check that the home page loads.\n"
+                        + "Check that the page title and main text are visible.\n"
+                        + "Check that key controls (buttons / links) are visible and usable."
         );
         scopeArea.setText(
-                "Authorized: public home page and visible UI only.\n"
-                        + "Not authorized: payments, login with real credentials, destructive actions."
+                "Allowed: public home page and visible UI only.\n"
+                        + "Not allowed: payments, login with real credentials, or destructive actions."
         );
         if (projectCombo.getItemCount() > 0) {
             projectCombo.setSelectedIndex(0);
@@ -406,7 +438,7 @@ public class TestingSessionPanel extends JPanel {
         if (url != null && !url.isBlank() && websiteUrlField.getText().isBlank()) {
             websiteUrlField.setText(url);
             if (nameField.getText().isBlank()) {
-                nameField.setText(item.project().getName() + " — Website smoke");
+                nameField.setText(item.project().getName() + " — Test session");
             }
             updateEffectiveUrlHint();
         }
@@ -428,7 +460,7 @@ public class TestingSessionPanel extends JPanel {
         if (name.isEmpty() || url.isEmpty() || instructions.isEmpty() || scope.isEmpty()) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Name, website URL, instructions, and authorized scope are required.",
+                    "Name, website URL, “What should we check?”, and “What are we allowed to test?” are required.",
                     "Save",
                     JOptionPane.WARNING_MESSAGE
             );
@@ -705,10 +737,39 @@ public class TestingSessionPanel extends JPanel {
     }
 
     private JTextArea area(int rows) {
-        JTextArea area = new JTextArea(rows, 20);
+        int visible = Math.max(4, rows);
+        JTextArea area = new JTextArea(visible, 32);
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
+        area.setFont(area.getFont().deriveFont(13f));
+        // Enter inserts a newline (do not treat as focus traversal).
+        area.setFocusTraversalKeysEnabled(true);
         return area;
+    }
+
+    /**
+     * Multiline editor that always shows at least {@code visibleRows} lines (min 4).
+     * Enter = new line, long text wraps, overflow scrolls vertically.
+     * Height is locked so GridBagLayout cannot shrink it to a single line.
+     */
+    private JScrollPane tallScroll(JTextArea area, int visibleRows) {
+        int rows = Math.max(4, visibleRows);
+        area.setRows(rows);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+
+        JScrollPane scroll = new JScrollPane(area);
+        scroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+
+        int line = Math.max(18, area.getFontMetrics(area.getFont()).getHeight());
+        int height = (line * rows) + 20;
+        Dimension locked = new Dimension(320, height);
+        scroll.setPreferredSize(locked);
+        scroll.setMinimumSize(locked);
+        scroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
+        area.setMinimumSize(new Dimension(200, height - 8));
+        return scroll;
     }
 
     private javax.swing.event.DocumentListener simpleDocListener(Runnable action) {

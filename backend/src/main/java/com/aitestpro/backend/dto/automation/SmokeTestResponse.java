@@ -22,6 +22,8 @@ public class SmokeTestResponse {
     private final List<SmokeTestCaseResult> cases;
     /** @deprecated kept for older clients; prefer {@link #cases}. */
     private final List<SmokeTestStepResult> steps;
+    /** Automatically recorded browser URL after navigation/redirects. */
+    private final String finalUrl;
 
     public SmokeTestResponse(
             Long runId,
@@ -39,7 +41,8 @@ public class SmokeTestResponse {
             int skippedCount,
             int blockedCount,
             List<SmokeTestCaseResult> cases,
-            List<SmokeTestStepResult> steps
+            List<SmokeTestStepResult> steps,
+            String finalUrl
     ) {
         this.runId = runId;
         this.projectId = projectId;
@@ -57,6 +60,7 @@ public class SmokeTestResponse {
         this.blockedCount = blockedCount;
         this.cases = cases;
         this.steps = steps;
+        this.finalUrl = finalUrl;
     }
 
     public Long getRunId() {
@@ -121,5 +125,9 @@ public class SmokeTestResponse {
 
     public List<SmokeTestStepResult> getSteps() {
         return steps;
+    }
+
+    public String getFinalUrl() {
+        return finalUrl;
     }
 }

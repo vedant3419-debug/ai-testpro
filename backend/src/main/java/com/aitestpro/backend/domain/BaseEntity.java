@@ -10,13 +10,6 @@ import jakarta.persistence.PreUpdate;
 
 import java.time.Instant;
 
-/**
- * Shared persistence fields for all entities.
- *
- * OOP concepts:
- * - Inheritance / Abstraction: concrete entities extend this mapped superclass.
- * - Encapsulation: timestamps are managed internally via JPA lifecycle callbacks.
- */
 @MappedSuperclass
 public abstract class BaseEntity {
 

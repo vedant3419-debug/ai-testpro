@@ -102,6 +102,7 @@ public class ProjectController {
             @Valid @RequestBody PermanentDeleteProjectRequest request
     ) {
         projectService.permanentDelete(id, request);
+        // 204 whether deleted now or already absent (idempotent for repeated clicks)
         return ResponseEntity.noContent().build();
     }
 

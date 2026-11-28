@@ -1,0 +1,44 @@
+# Copy values into environment variables (recommended) or a local profile.
+# Do NOT commit real passwords or API keys.
+#
+# Backend launch example (PowerShell):
+#   $env:DB_USERNAME="root"
+#   $env:DB_PASSWORD="your-mysql-password"
+#   $env:AI_PROVIDER="builtin"
+#   $env:MAIL_MODE="local"
+#   $env:SECURITY_ENABLED="true"
+#   mvn -pl backend spring-boot:run
+#
+# Desktop:
+#   mvn -pl desktop exec:java
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/ai_testpro?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+
+aitestpro:
+  security:
+    enabled: true
+  mail:
+    mode: local          # local = mail_outbox table (no SMTP). smtp = real email
+    from: noreply@aitestpro.local
+    reset-token-minutes: 30
+  ai:
+    provider: builtin    # or openai
+    api-key: ${AI_API_KEY:}
+    base-url: https://api.openai.com/v1
+    model: gpt-4o-mini
+
+# When mail.mode=smtp also set (Gmail App Password recommended):
+# MAIL_HOST=smtp.gmail.com
+# MAIL_PORT=587
+# MAIL_USERNAME=your@gmail.com
+# MAIL_PASSWORD=your-16-char-app-password
+# MAIL_FROM=your@gmail.com
+#
+# Real SMS OTP (Twilio required — no demo SMS):
+# TWILIO_ACCOUNT_SID=ACxxxxxxxx
+# TWILIO_AUTH_TOKEN=xxxxxxxx
+# TWILIO_FROM_NUMBER=+1xxxxxxxxxx

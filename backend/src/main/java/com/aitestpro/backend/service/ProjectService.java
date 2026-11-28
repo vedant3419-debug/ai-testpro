@@ -7,6 +7,8 @@ import com.aitestpro.backend.domain.ProjectMember;
 import com.aitestpro.backend.domain.User;
 import com.aitestpro.backend.domain.enums.DataOperationType;
 import com.aitestpro.backend.domain.enums.ProjectStatus;
+import com.aitestpro.backend.domain.enums.ProjectType;
+import com.aitestpro.backend.domain.enums.UserRole;
 import com.aitestpro.backend.dto.project.AssignMemberRequest;
 import com.aitestpro.backend.dto.project.CreateProjectRequest;
 import com.aitestpro.backend.dto.project.PermanentDeleteProjectRequest;
@@ -20,6 +22,8 @@ import com.aitestpro.backend.repository.ProjectRepository;
 import com.aitestpro.backend.repository.RequirementRepository;
 import com.aitestpro.backend.repository.SmokeTestRunRepository;
 import com.aitestpro.backend.repository.TestingSessionRepository;
+import com.aitestpro.backend.security.AuthSupport;
+import com.aitestpro.backend.security.UserPrincipal;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,76 +69,214 @@ public class ProjectService {
     }
 
     public ProjectResponse create(CreateProjectRequest request) {
-        if (projectRepository.existsByNameIgnoreCaseAndDeletedAtIsNull(request.getName())) {
-            throw new BusinessException("Project name already exists: " + request.getName());
+        User creator = resolveCreator(request.getCreatedByUserId());
+        ProjectType type = request.getProjectType() == null ? ProjectType.WEBSITE : request.getProjectType();
+        validateTypeFields(type, request.getWebsiteUrl(), request.getBuildVersion());
+
+        if (projectRepository.existsByNameIgnoreCaseAndCreatedByIdAndDeletedAtIsNull(
+                request.getName(), creator.getId())) {
+            throw new BusinessException("You already have a project named: " + request.getName());
         }
-        User creator = userService.findUser(request.getCreatedByUserId());
         Project project = new Project(
                 request.getName().trim(),
                 request.getDescription(),
-                normalizeUrl(request.getWebsiteUrl()),
+                type,
+                normalizeUrlForType(type, request.getWebsiteUrl()),
+                blankToNull(request.getBuildVersion()),
+                blankToNull(request.getPlatformNotes()),
                 creator
         );
         Project saved = projectRepository.save(project);
         projectMemberRepository.save(new ProjectMember(saved, creator));
+        shareWithDevelopersIfRealTesterProject(saved, creator);
         dataOperationLogService.record(
                 RECORD_TYPE,
                 saved.getId(),
                 saved.getName(),
                 DataOperationType.CREATE,
                 creator,
-                "Created project"
+                "Created " + type + " project"
         );
         return ProjectResponse.from(saved);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public ProjectResponse getById(Long id) {
-        return ProjectResponse.from(findActiveProject(id));
+        Long userId = currentUserIdOrNull();
+        if (userId != null) {
+            syncDeveloperProjectShares(userService.findUser(userId));
+        }
+        return ProjectResponse.from(requireOwnedActiveProject(id));
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<ProjectResponse> listAll() {
-        return projectRepository.findByDeletedAtIsNullOrderByCreatedAtDesc()
-                .stream()
-                .map(ProjectResponse::from)
-                .toList();
+        Long userId = currentUserIdOrNull();
+        if (userId != null) {
+            syncDeveloperProjectShares(userService.findUser(userId));
+        }
+        return listVisibleProjects(null).stream().map(ProjectResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
     public List<ProjectResponse> listDeleted() {
-        return projectRepository.findByDeletedAtIsNotNullOrderByDeletedAtDesc()
-                .stream()
-                .map(ProjectResponse::from)
+        Long userId = currentUserIdOrNull();
+        List<Project> projects = userId == null
+                ? projectRepository.findByDeletedAtIsNotNullOrderByDeletedAtDesc()
+                : projectRepository.findByCreatedByIdAndDeletedAtIsNotNullOrderByDeletedAtDesc(userId);
+        return projects.stream().map(ProjectResponse::from).toList();
+    }
+
+    @Transactional
+    public List<ProjectResponse> listByStatus(ProjectStatus status) {
+        Long userId = currentUserIdOrNull();
+        if (userId != null) {
+            syncDeveloperProjectShares(userService.findUser(userId));
+        }
+        return listVisibleProjects(status).stream().map(ProjectResponse::from).toList();
+    }
+
+    /**
+     * Both Tester and Developer see owned + member projects (same shared set).
+     */
+    private List<Project> listVisibleProjects(ProjectStatus status) {
+        Long userId = currentUserIdOrNull();
+        if (userId == null) {
+            if (status == null) {
+                return projectRepository.findByDeletedAtIsNullOrderByCreatedAtDesc();
+            }
+            return projectRepository.findByStatusAndDeletedAtIsNullOrderByCreatedAtDesc(status);
+        }
+        java.util.LinkedHashSet<Long> ids = new java.util.LinkedHashSet<>(
+                projectMemberRepository.findAccessibleProjectIds(userId));
+        for (Project owned : projectRepository.findByCreatedByIdAndDeletedAtIsNullOrderByCreatedAtDesc(userId)) {
+            ids.add(owned.getId());
+        }
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return projectRepository.findAllById(ids).stream()
+                .filter(p -> p.getDeletedAt() == null)
+                .filter(p -> status == null || p.getStatus() == status)
+                .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
                 .toList();
     }
 
-    @Transactional(readOnly = true)
-    public List<ProjectResponse> listByStatus(ProjectStatus status) {
-        return projectRepository.findByStatusAndDeletedAtIsNullOrderByCreatedAtDesc(status)
-                .stream()
-                .map(ProjectResponse::from)
-                .toList();
+    /**
+     * Share real tester-owned projects with all developers so both portals show the same details.
+     * Skips fixture/smoke accounts so demo junk does not appear for developers.
+     */
+    private void syncDeveloperProjectShares(User viewer) {
+        if (viewer == null || viewer.getRole() != UserRole.DEVELOPER) {
+            return;
+        }
+        for (Project project : projectRepository.findByDeletedAtIsNullOrderByCreatedAtDesc()) {
+            User owner = project.getCreatedBy();
+            if (!isRealTesterOwner(owner)) {
+                continue;
+            }
+            ensureMember(project, viewer);
+        }
+    }
+
+    private void shareWithDevelopersIfRealTesterProject(Project project, User creator) {
+        if (!isRealTesterOwner(creator)) {
+            return;
+        }
+        for (User developer : userService.listActiveByRole(UserRole.DEVELOPER)) {
+            ensureMember(project, developer);
+        }
+    }
+
+    private void ensureMember(Project project, User user) {
+        if (user == null || project == null) {
+            return;
+        }
+        if (project.getCreatedBy().getId().equals(user.getId())) {
+            return;
+        }
+        if (projectMemberRepository.existsByProjectIdAndUserId(project.getId(), user.getId())) {
+            return;
+        }
+        projectMemberRepository.save(new ProjectMember(project, user));
+    }
+
+    private static boolean isRealTesterOwner(User owner) {
+        if (owner == null || owner.getRole() != UserRole.QA_TESTER || !owner.isActive()) {
+            return false;
+        }
+        String email = owner.getEmail() == null ? "" : owner.getEmail().toLowerCase(java.util.Locale.ROOT);
+        if (email.endsWith("@example.com")) {
+            return false;
+        }
+        String username = owner.getUsername() == null ? "" : owner.getUsername().toLowerCase(java.util.Locale.ROOT);
+        if (username.isBlank()) {
+            return false;
+        }
+        return !(username.startsWith("demo")
+                || username.startsWith("draft")
+                || username.startsWith("empty")
+                || username.startsWith("flow")
+                || username.startsWith("ui")
+                || username.startsWith("cases")
+                || username.startsWith("resume")
+                || username.startsWith("trun")
+                || username.startsWith("web_")
+                || username.startsWith("crud_")
+                || username.contains("smoke")
+                || username.matches(".*\\d{5,}.*"));
     }
 
     public ProjectResponse update(Long id, UpdateProjectRequest request) {
-        Project project = findActiveProject(id);
+        User actor = resolveCreator(null);
+        Project project = requireOwnedActiveProject(id);
+        ProjectType type = request.getProjectType() == null ? ProjectType.WEBSITE : request.getProjectType();
+        validateTypeFields(type, request.getWebsiteUrl(), request.getBuildVersion());
         if (!project.getName().equalsIgnoreCase(request.getName())
-                && projectRepository.existsByNameIgnoreCaseAndDeletedAtIsNullAndIdNot(request.getName(), id)) {
-            throw new BusinessException("Project name already exists: " + request.getName());
+                && projectRepository.existsByNameIgnoreCaseAndCreatedByIdAndDeletedAtIsNullAndIdNot(
+                request.getName(), project.getCreatedBy().getId(), id)) {
+            throw new BusinessException("You already have a project named: " + request.getName());
         }
         project.setName(request.getName().trim());
         project.setDescription(request.getDescription());
-        project.setWebsiteUrl(normalizeUrl(request.getWebsiteUrl()));
+        project.setProjectType(type);
+        project.setWebsiteUrl(normalizeUrlForType(type, request.getWebsiteUrl()));
+        project.setBuildVersion(blankToNull(request.getBuildVersion()));
+        project.setPlatformNotes(blankToNull(request.getPlatformNotes()));
+        project.setLastUpdatedBy(actor);
+        String note = actor.getRole() == com.aitestpro.backend.domain.enums.UserRole.DEVELOPER
+                ? "Updated project fields (by Developer)"
+                : "Updated project fields";
         dataOperationLogService.record(
                 RECORD_TYPE,
                 project.getId(),
                 project.getName(),
                 DataOperationType.UPDATE,
-                project.getCreatedBy(),
-                "Updated project fields"
+                actor,
+                note
         );
         return ProjectResponse.from(project);
+    }
+
+    private void validateTypeFields(ProjectType type, String websiteUrl, String buildVersion) {
+        if (type == ProjectType.WEBSITE) {
+            if (websiteUrl == null || websiteUrl.isBlank()) {
+                throw new BusinessException("Website projects need a URL (starting with http:// or https://).");
+            }
+        } else if (type == ProjectType.MOBILE_APP || type == ProjectType.DESKTOP_APP) {
+            if (buildVersion == null || buildVersion.isBlank()) {
+                throw new BusinessException(type == ProjectType.MOBILE_APP
+                        ? "Mobile App projects need a build version (e.g. 1.0.0)."
+                        : "Desktop App projects need a build version (e.g. 1.0.0).");
+            }
+        }
+    }
+
+    private String normalizeUrlForType(ProjectType type, String websiteUrl) {
+        if (type != ProjectType.WEBSITE) {
+            return blankToNull(websiteUrl);
+        }
+        return normalizeUrl(websiteUrl);
     }
 
     private String normalizeUrl(String websiteUrl) {
@@ -152,6 +294,55 @@ public class ProjectService {
         return trimmed;
     }
 
+    private String blankToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private User resolveCreator(Long createdByUserId) {
+        UserPrincipal principal = AuthSupport.currentPrincipalOrNull();
+        if (principal != null) {
+            return userService.findUser(principal.getId());
+        }
+        if (createdByUserId == null) {
+            throw new BusinessException("Please sign in to create a project.");
+        }
+        return userService.findUser(createdByUserId);
+    }
+
+    private Long currentUserIdOrNull() {
+        UserPrincipal principal = AuthSupport.currentPrincipalOrNull();
+        return principal == null ? null : principal.getId();
+    }
+
+    private Project requireOwnedActiveProject(Long id) {
+        Project project = findActiveProject(id);
+        assertCanAccess(project);
+        return project;
+    }
+
+    private void assertCanAccess(Project project) {
+        UserPrincipal principal = AuthSupport.currentPrincipalOrNull();
+        if (principal == null) {
+            return;
+        }
+        Long userId = principal.getId();
+        if (project.getCreatedBy().getId().equals(userId)) {
+            return;
+        }
+        if (projectMemberRepository.existsByProjectIdAndUserId(project.getId(), userId)) {
+            return;
+        }
+        User user = userService.findUser(userId);
+        if (user.getRole() == UserRole.ADMIN) {
+            return;
+        }
+        throw new BusinessException("You do not have access to this project.");
+    }
+
     public ProjectResponse archive(Long id) {
         Project project = findActiveProject(id);
         project.archive();
@@ -160,10 +351,16 @@ public class ProjectService {
 
     /**
      * Soft-delete: hide from active lists; keep MySQL row for recycle bin.
+     * Idempotent: if already soft-deleted, returns current state (no 404).
      */
     public ProjectResponse softDelete(Long id, SoftDeleteProjectRequest request) {
-        Project project = findActiveProject(id);
-        User actor = userService.findUser(request.getDeletedByUserId());
+        Project project = projectRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Project not found: " + id));
+        assertCanAccess(project);
+        User actor = resolveActor(request.getDeletedByUserId(), project);
+        if (project.isDeleted()) {
+            return ProjectResponse.from(project);
+        }
         project.softDelete(actor);
         dataOperationLogService.record(
                 RECORD_TYPE,
@@ -178,9 +375,11 @@ public class ProjectService {
 
     public ProjectResponse restore(Long id) {
         Project project = findDeletedProject(id);
-        if (projectRepository.existsByNameIgnoreCaseAndDeletedAtIsNull(project.getName())) {
+        assertCanAccess(project);
+        if (projectRepository.existsByNameIgnoreCaseAndCreatedByIdAndDeletedAtIsNull(
+                project.getName(), project.getCreatedBy().getId())) {
             throw new BusinessException(
-                    "Cannot restore: an active project already uses the name \"" + project.getName() + "\""
+                    "Cannot restore: you already have an active project named \"" + project.getName() + "\""
             );
         }
         project.restore();
@@ -196,11 +395,20 @@ public class ProjectService {
     }
 
     /**
-     * Physically removes the project. Related rows cascade via FK (members, requirements, sessions, smoke runs).
+     * Physically removes the project (active or soft-deleted).
+     * Related rows cascade via FK (members, requirements, sessions, smoke runs).
+     * Idempotent: if the row is already gone, returns without error.
+     *
+     * @return true if a row was deleted; false if it was already absent
      */
-    public void permanentDelete(Long id, PermanentDeleteProjectRequest request) {
-        Project project = findDeletedProject(id);
-        User actor = userService.findUser(request.getConfirmedByUserId());
+    public boolean permanentDelete(Long id, PermanentDeleteProjectRequest request) {
+        var existing = projectRepository.findById(id);
+        if (existing.isEmpty()) {
+            return false;
+        }
+        Project project = existing.get();
+        assertCanAccess(project);
+        User actor = resolveActor(request.getConfirmedByUserId(), project);
         if (!project.getName().equals(request.getConfirmName())) {
             throw new BusinessException(
                     "Confirmation name does not match. Type the exact project name to permanently delete."
@@ -226,6 +434,7 @@ public class ProjectService {
                 actor,
                 "Permanently deleted. Related removed: " + related
         );
+        return true;
     }
 
     /**
@@ -335,8 +544,21 @@ public class ProjectService {
     }
 
     public Project findAnyProject(Long id) {
-        return projectRepository.findById(id)
+        Project project = projectRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found: " + id));
+        assertCanAccess(project);
+        return project;
+    }
+
+    private User resolveActor(Long requestedId, Project project) {
+        UserPrincipal principal = AuthSupport.currentPrincipalOrNull();
+        if (principal != null) {
+            return userService.findUser(principal.getId());
+        }
+        if (requestedId != null) {
+            return userService.findUser(requestedId);
+        }
+        return project.getCreatedBy();
     }
 
     private String extractDatabaseName(String url) {

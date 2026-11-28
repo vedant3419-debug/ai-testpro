@@ -1,11 +1,7 @@
--- Phase 1 Data Management: soft-delete for projects + operation audit log.
--- Non-destructive: existing rows remain active (deleted_at NULL).
-
 ALTER TABLE projects
     ADD COLUMN deleted_at TIMESTAMP NULL,
     ADD COLUMN deleted_by_id BIGINT NULL;
 
--- Allow reusing a name after soft-delete: drop hard unique, enforce uniqueness in service for active rows.
 ALTER TABLE projects DROP INDEX uk_projects_name;
 CREATE INDEX idx_projects_name ON projects (name);
 CREATE INDEX idx_projects_deleted_at ON projects (deleted_at);

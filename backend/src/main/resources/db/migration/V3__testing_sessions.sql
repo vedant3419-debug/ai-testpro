@@ -1,5 +1,3 @@
--- Phase B: Universal Testing Sessions (Website first)
-
 CREATE TABLE testing_sessions (
     id                      BIGINT AUTO_INCREMENT PRIMARY KEY,
     project_id              BIGINT       NOT NULL,

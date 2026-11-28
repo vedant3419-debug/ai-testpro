@@ -18,9 +18,7 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 
-/**
- * Professional shared UI helpers (Jira/TestRail-inspired).
- */
+/** Shared Swing UI helpers. */
 public final class UiKit {
 
     private UiKit() {

@@ -1,4 +1,4 @@
-server:
+﻿server:
   port: 8080
 
 spring:
@@ -8,7 +8,7 @@ spring:
     # Same schema teachers open in MySQL Workbench (USE ai_testpro).
     url: jdbc:mysql://localhost:3306/ai_testpro?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
     username: ${DB_USERNAME:root}
-    # Never hardcode DB passwords here — set DB_PASSWORD in the environment or .env
+# Set DB_PASSWORD in the environment or .env
     password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
@@ -41,10 +41,9 @@ spring:
 
 aitestpro:
   security:
-    # Set false only for local experiments; desktop expects Bearer tokens when true
     enabled: ${SECURITY_ENABLED:true}
   mail:
-    # local = store messages in mail_outbox (no SMTP). smtp = use MAIL_* env vars (Gmail App Password)
+# MAIL_MODE=local (outbox) or smtp
     mode: ${MAIL_MODE:local}
     from: ${MAIL_FROM:${MAIL_USERNAME:noreply@aitestpro.local}}
     reset-token-minutes: ${MAIL_RESET_MINUTES:30}
@@ -53,7 +52,7 @@ aitestpro:
     auth-token: ${TWILIO_AUTH_TOKEN:}
     from-number: ${TWILIO_FROM_NUMBER:}
   sms:
-    # Real SMS only (Twilio). Requires TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER.
+# Requires TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER
     mode: twilio
   automation:
     headless: true
@@ -61,7 +60,7 @@ aitestpro:
     screenshots-dir: ${user.home}/.ai-testpro/screenshots
   bug-attachments-dir: ${user.home}/.ai-testpro/bug-attachments
   ai:
-    # openai = OpenAI-compatible Chat Completions API; builtin = local structured generator (no API key)
+# AI_PROVIDER=builtin or openai
     provider: ${AI_PROVIDER:builtin}
     api-key: ${AI_API_KEY:${OPENAI_API_KEY:}}
     base-url: ${AI_BASE_URL:https://api.openai.com/v1}

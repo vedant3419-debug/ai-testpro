@@ -1,4 +1,4 @@
-package com.aitestpro.backend.automation;
+﻿package com.aitestpro.backend.automation;
 
 import com.aitestpro.backend.domain.enums.SmokeCaseStatus;
 import com.aitestpro.backend.domain.enums.SmokeOverallStatus;
@@ -29,10 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Controlled Selenium runner for generic website smoke checks.
- * Never executes arbitrary AI-generated Java — only {@link AllowlistedActionType}.
- */
+/** Runs allowlisted smoke-test actions only. */
 @Component
 public class SmokeTestEngine {
 
@@ -59,6 +56,7 @@ public class SmokeTestEngine {
         boolean pageOpened = false;
 
         WebDriver driver = null;
+        String finalUrl = websiteUrl;
         try {
             Files.createDirectories(screenshotsDir);
             driver = createDriver();
@@ -70,7 +68,9 @@ public class SmokeTestEngine {
                 int order = idx + 1;
                 long stepStart = System.currentTimeMillis();
                 try {
-                    if (!pageOpened && step.type() != AllowlistedActionType.OPEN) {
+                    if (!pageOpened
+                            && step.type() != AllowlistedActionType.OPEN
+                            && step.type() != AllowlistedActionType.MANUAL_REVIEW) {
                         cases.add(caseResult(
                                 step, order, SmokeCaseStatus.BLOCKED,
                                 "Blocked: page was not opened",
@@ -82,6 +82,16 @@ public class SmokeTestEngine {
                     StepOutcome outcome = executeStep(driver, step, websiteUrl);
                     if (step.type() == AllowlistedActionType.OPEN && outcome.status() == SmokeCaseStatus.PASSED) {
                         pageOpened = true;
+                    }
+                    if (driver != null) {
+                        try {
+                            String current = driver.getCurrentUrl();
+                            if (current != null && !current.isBlank()) {
+                                finalUrl = current;
+                            }
+                        } catch (Exception ignored) {
+                            // keep last known finalUrl
+                        }
                     }
                     cases.add(caseResult(
                             step, order, outcome.status(),
@@ -129,6 +139,14 @@ public class SmokeTestEngine {
         } finally {
             if (driver != null) {
                 try {
+                    String current = driver.getCurrentUrl();
+                    if (current != null && !current.isBlank()) {
+                        finalUrl = current;
+                    }
+                } catch (Exception ignored) {
+                    // ignore
+                }
+                try {
                     driver.quit();
                 } catch (Exception ignored) {
                     // ignore
@@ -136,15 +154,22 @@ public class SmokeTestEngine {
             }
         }
 
-        return summarize(cases, System.currentTimeMillis() - started, screenshotPath);
+        return summarize(cases, System.currentTimeMillis() - started, screenshotPath, finalUrl);
     }
 
     private StepOutcome executeStep(WebDriver driver, SmokeTestStep step, String baseUrl) {
         return switch (step.type()) {
             case OPEN -> {
                 driver.get(step.value());
-                yield StepOutcome.passed("Opened " + step.value());
+                String landed = driver.getCurrentUrl();
+                yield StepOutcome.passed(
+                        "Opened " + step.value()
+                                + " | Final URL=" + (landed == null ? step.value() : landed)
+                );
             }
+            case MANUAL_REVIEW -> StepOutcome.skipped(
+                    "Manual check — mark Passed / Failed / Skipped in the Smoke Test Results window"
+            );
             case WAIT_READY -> {
                 WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(pageLoadTimeoutSeconds));
                 wait.until(d -> "complete".equals(
@@ -314,7 +339,12 @@ public class SmokeTestEngine {
         }
     }
 
-    private EngineResult summarize(List<SmokeTestCaseResult> cases, long durationMs, String screenshotPath) {
+    private EngineResult summarize(
+            List<SmokeTestCaseResult> cases,
+            long durationMs,
+            String screenshotPath,
+            String finalUrl
+    ) {
         int passed = 0;
         int failed = 0;
         int skipped = 0;
@@ -340,7 +370,9 @@ public class SmokeTestEngine {
             overall = SmokeOverallStatus.PASSED;
         }
         // Skipped/blocked never count as passed — already excluded above
-        return new EngineResult(overall, durationMs, screenshotPath, cases, passed, failed, skipped, blocked);
+        return new EngineResult(
+                overall, durationMs, screenshotPath, cases, passed, failed, skipped, blocked, finalUrl
+        );
     }
 
     private void appendBlockedRemainder(
@@ -441,7 +473,8 @@ public class SmokeTestEngine {
             int passedCount,
             int failedCount,
             int skippedCount,
-            int blockedCount
+            int blockedCount,
+            String finalUrl
     ) {
         public int totalTests() {
             return cases.size();

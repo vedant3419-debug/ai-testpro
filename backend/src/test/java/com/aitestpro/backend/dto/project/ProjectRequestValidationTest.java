@@ -83,6 +83,7 @@ class ProjectRequestValidationTest {
         UpdateProjectRequest request = new UpdateProjectRequest();
         request.setName("qutar");
         request.setDescription(null);
+        request.setProjectType(com.aitestpro.backend.domain.enums.ProjectType.WEBSITE);
         request.setWebsiteUrl(longUrl);
 
         Set<ConstraintViolation<UpdateProjectRequest>> violations = validator.validate(request);
