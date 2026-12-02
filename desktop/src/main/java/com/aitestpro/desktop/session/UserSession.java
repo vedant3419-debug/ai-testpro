@@ -123,6 +123,10 @@ public final class UserSession {
         return role != null && "DEVELOPER".equalsIgnoreCase(role.trim());
     }
 
+    public static boolean isAdmin() {
+        return role != null && "ADMIN".equalsIgnoreCase(role.trim());
+    }
+
     public static boolean isTester() {
         if (role == null || role.isBlank()) {
             return true;

@@ -53,10 +53,10 @@ public class BugTicketPanel extends JPanel {
     };
     private static final String[] PRIORITY_VALUES = {"P1", "P2", "P3", "P4"};
     private static final String[] STATUS_LABELS = {
-            "Open", "In Progress", "Ready for Retest", "Closed"
+            "Open", "In Progress", "Ready for Retest", "Closed", "Duplicate"
     };
     private static final String[] STATUS_VALUES = {
-            "OPEN", "IN_PROGRESS", "READY_FOR_RETEST", "CLOSED"
+            "OPEN", "IN_PROGRESS", "READY_FOR_RETEST", "CLOSED", "DUPLICATE"
     };
 
     private final BackendApiClient apiClient;
@@ -177,7 +177,9 @@ public class BugTicketPanel extends JPanel {
         linkBtn.addActionListener(e -> linkBug());
         savePeopleBtn.addActionListener(e -> saveAssignments());
         statusCombo.addActionListener(e -> {
-            if (suppressStatusEvent || draftMode || !editing || !reporterEditable || bugId == null) {
+            // Status (incl. Duplicate) is available to reporter testers and developers
+            // without entering full Edit mode.
+            if (suppressStatusEvent || draftMode || !reporterEditable || bugId == null) {
                 return;
             }
             String selected = statusValue();
@@ -440,7 +442,11 @@ public class BugTicketPanel extends JPanel {
         String publicId = b.path("publicId").asText("");
         headerId.setText(publicId.isBlank() ? ("Bug #" + b.path("id").asLong()) : publicId);
         String statusApi = normalizeStatus(b.path("status").asText("OPEN"));
-        headerStatus.setText("  " + statusLabel(statusApi) + "  ");
+        String dupOf = b.path("duplicateOfPublicId").asText("");
+        String statusBadgeText = "DUPLICATE".equals(statusApi) && !dupOf.isBlank()
+                ? ("Duplicate → " + dupOf)
+                : statusLabel(statusApi);
+        headerStatus.setText("  " + statusBadgeText + "  ");
         headerStatus.setOpaque(true);
         Color statusColor = AppColors.statusColor(statusApi);
         headerStatus.setForeground(statusColor);
@@ -466,9 +472,17 @@ public class BugTicketPanel extends JPanel {
             Long me = UserSession.getUserId();
             reporterEditable = me != null && reporterId != null && me.equals(reporterId);
         }
-        // Developers on the project can fix tester mistakes and comment.
+        // Developers (and assigned testers) can change status / Duplicate on both portals.
         if (!reporterEditable && UserSession.isDeveloper()) {
             reporterEditable = true;
+        }
+        if (!reporterEditable && UserSession.isTester()) {
+            Long assignedTesterId = b.path("assignedTester").path("id").isMissingNode()
+                    ? null : b.path("assignedTester").path("id").asLong();
+            Long me = UserSession.getUserId();
+            if (me != null && assignedTesterId != null && me.equals(assignedTesterId)) {
+                reporterEditable = true;
+            }
         }
         editing = false;
 
@@ -502,12 +516,13 @@ public class BugTicketPanel extends JPanel {
 
     private void applyEditMode() {
         boolean fieldsOn = draftMode || (reporterEditable && editing);
+        boolean statusOn = !draftMode && reporterEditable && bugId != null;
         titleField.setEditable(fieldsOn);
         descriptionArea.setEditable(fieldsOn);
         stepsArea.setEditable(fieldsOn);
         expectedArea.setEditable(fieldsOn);
         actualArea.setEditable(fieldsOn);
-        statusCombo.setEnabled(fieldsOn && !draftMode);
+        statusCombo.setEnabled(statusOn);
         severityCombo.setEnabled(fieldsOn);
         priorityCombo.setEnabled(fieldsOn);
         developerCombo.setEnabled(fieldsOn);
@@ -526,12 +541,12 @@ public class BugTicketPanel extends JPanel {
             hint.setText("Draft — title, severity, and priority are required. Comments and attachments apply when you save.");
             hint.setForeground(AppColors.WARNING);
         } else if (!reporterEditable) {
-            hint.setText("Read-only (you can still post comments). Only the creator or a developer can edit or close it.");
+            hint.setText("Read-only (you can still post comments). Creator, assigned tester, or developer can change status / Duplicate.");
             hint.setForeground(AppColors.TEXT_SECONDARY);
         } else if (!editing) {
             hint.setText(UserSession.isDeveloper()
-                    ? "Click Edit to correct details or assignments. You can also post comments below."
-                    : "Click Edit to change details. Closing requires a comment for the developer.");
+                    ? "Change Status anytime (incl. Duplicate). Click Edit to correct details or assignments."
+                    : "Change Status anytime (incl. Duplicate). Click Edit for other fields. Closing needs a comment.");
             hint.setForeground(AppColors.TEXT_SECONDARY);
         }
     }
@@ -703,23 +718,29 @@ public class BugTicketPanel extends JPanel {
             return;
         }
         final String closeComment;
+        final String originalBugPublicId;
         if ("CLOSED".equals(status)) {
             closeComment = promptCloseComment();
+            originalBugPublicId = null;
             if (closeComment == null) {
-                if (currentBug != null) {
-                    suppressStatusEvent = true;
-                    setStatus(normalizeStatus(currentBug.path("status").asText("OPEN")));
-                    suppressStatusEvent = false;
-                }
+                revertStatusCombo();
+                return;
+            }
+        } else if ("DUPLICATE".equals(status)) {
+            closeComment = null;
+            originalBugPublicId = promptOriginalBugId();
+            if (originalBugPublicId == null) {
+                revertStatusCombo();
                 return;
             }
         } else {
             closeComment = null;
+            originalBugPublicId = null;
         }
         SwingWorker<JsonNode, Void> worker = new SwingWorker<>() {
             @Override
             protected JsonNode doInBackground() throws Exception {
-                return apiClient.updateBugStatus(bugId, status, closeComment);
+                return apiClient.updateBugStatus(bugId, status, closeComment, originalBugPublicId);
             }
 
             @Override
@@ -729,9 +750,13 @@ public class BugTicketPanel extends JPanel {
                     populate(currentBug);
                     editing = true;
                     applyEditMode();
-                    hint.setText("CLOSED".equals(status)
-                            ? "Bug closed — close comment posted for the developer."
-                            : "Status updated.");
+                    if ("CLOSED".equals(status)) {
+                        hint.setText("Bug closed — close comment posted for the developer.");
+                    } else if ("DUPLICATE".equals(status)) {
+                        hint.setText("Marked Duplicate of " + originalBugPublicId + ".");
+                    } else {
+                        hint.setText("Status updated.");
+                    }
                     hint.setForeground(AppColors.SUCCESS);
                     if (onSaved != null) {
                         onSaved.accept(currentBug);
@@ -739,15 +764,40 @@ public class BugTicketPanel extends JPanel {
                 } catch (Exception ex) {
                     JOptionPane.showMessageDialog(BugTicketPanel.this, ex.getMessage(),
                             "Status", JOptionPane.ERROR_MESSAGE);
-                    if (currentBug != null) {
-                        suppressStatusEvent = true;
-                        setStatus(normalizeStatus(currentBug.path("status").asText("OPEN")));
-                        suppressStatusEvent = false;
-                    }
+                    revertStatusCombo();
                 }
             }
         };
         worker.execute();
+    }
+
+    private void revertStatusCombo() {
+        if (currentBug != null) {
+            suppressStatusEvent = true;
+            setStatus(normalizeStatus(currentBug.path("status").asText("OPEN")));
+            suppressStatusEvent = false;
+        }
+    }
+
+    private String promptOriginalBugId() {
+        String suggested = currentBug != null && currentBug.hasNonNull("duplicateOfPublicId")
+                ? currentBug.path("duplicateOfPublicId").asText("")
+                : "";
+        String input = JOptionPane.showInputDialog(
+                this,
+                "Enter the original Bug ID this ticket duplicates (e.g. BUG-000001):",
+                suggested == null ? "" : suggested);
+        if (input == null) {
+            return null;
+        }
+        String trimmed = input.trim();
+        if (trimmed.isBlank()) {
+            JOptionPane.showMessageDialog(this,
+                    "Original Bug ID is required for Duplicate status.",
+                    "Duplicate", JOptionPane.WARNING_MESSAGE);
+            return null;
+        }
+        return trimmed;
     }
 
     private String promptCloseComment() {

@@ -32,7 +32,7 @@ FROM (
 
 SELECT
   SUM(status IN ('OPEN','IN_PROGRESS','READY_FOR_RETEST')) AS open_bugs,
-  SUM(status IN ('RESOLVED','CLOSED')) AS resolved_bugs,
+  SUM(status IN ('RESOLVED','CLOSED','DUPLICATE')) AS resolved_bugs,
   COUNT(*) AS total_bugs
 FROM bugs;
 

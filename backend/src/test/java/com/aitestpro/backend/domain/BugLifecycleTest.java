@@ -78,6 +78,68 @@ class BugLifecycleTest {
     }
 
     @Test
+    void markDuplicateLinksOriginalAndSetsStatus() {
+        User user = new User("qaDup", "qadup@example.com", "hash", "QA", UserRole.QA_TESTER);
+        Project project = new Project("DupShop", "demo", null, user);
+        TestCase testCase = new TestCase(
+                project, null, "Case", null, "steps", "expected",
+                com.aitestpro.backend.domain.enums.TestCaseType.POSITIVE,
+                com.aitestpro.backend.domain.enums.RequirementPriority.MEDIUM,
+                user
+        );
+        TestRun run = new TestRun(project, "Run", "1.0.0", user);
+        TestRunResult r1 = new TestRunResult(run, testCase, 0);
+        r1.recordOutcome(ResultStatus.FAIL, "bad");
+        TestRunResult r2 = new TestRunResult(run, testCase, 1);
+        r2.recordOutcome(ResultStatus.FAIL, "same");
+
+        Bug original = new Bug(
+                project, r1, "Original defect", "d",
+                BugSeverity.HIGH, BugPriority.P2, null, user
+        );
+        original.assignPublicId("BUG-000010");
+
+        Bug duplicate = new Bug(
+                project, r2, "Same defect again", "d",
+                BugSeverity.HIGH, BugPriority.P2, null, user
+        );
+        duplicate.assignPublicId("BUG-000011");
+
+        duplicate.markDuplicate(original);
+        assertEquals(BugStatus.DUPLICATE, duplicate.getStatus());
+        assertEquals(original, duplicate.getDuplicateOf());
+        assertEquals("BUG-000010", duplicate.getDuplicateOf().getPublicId());
+
+        assertThrows(BusinessException.class, () -> duplicate.markDuplicate(duplicate));
+        assertThrows(BusinessException.class, () -> duplicate.markDuplicate(null));
+
+        duplicate.reopen();
+        assertEquals(BugStatus.OPEN, duplicate.getStatus());
+        assertEquals(null, duplicate.getDuplicateOf());
+    }
+
+    @Test
+    void applyTicketStatusRejectsDuplicateWithoutMarkDuplicateHelper() {
+        User user = new User("qaDup2", "qadup2@example.com", "hash", "QA", UserRole.QA_TESTER);
+        Project project = new Project("DupShop2", "demo", null, user);
+        TestCase testCase = new TestCase(
+                project, null, "Case", null, "steps", "expected",
+                com.aitestpro.backend.domain.enums.TestCaseType.POSITIVE,
+                com.aitestpro.backend.domain.enums.RequirementPriority.MEDIUM,
+                user
+        );
+        TestRun run = new TestRun(project, "Run", "1.0.0", user);
+        TestRunResult result = new TestRunResult(run, testCase, 0);
+        result.recordOutcome(ResultStatus.FAIL, "bad");
+        Bug bug = new Bug(
+                project, result, "Title", "d",
+                BugSeverity.MEDIUM, BugPriority.P3, null, user
+        );
+        bug.assignPublicId("BUG-000012");
+        assertThrows(BusinessException.class, () -> bug.applyTicketStatus(BugStatus.DUPLICATE));
+    }
+
+    @Test
     void publicIdCannotBeReassigned() {
         User user = new User("qa3", "qa3@example.com", "hash", "QA", UserRole.QA_TESTER);
         Project project = new Project("Shop3", "demo", null, user);

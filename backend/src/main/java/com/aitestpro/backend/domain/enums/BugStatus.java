@@ -6,5 +6,7 @@ public enum BugStatus {
     READY_FOR_RETEST,
     /** @deprecated Prefer {@link #READY_FOR_RETEST}; kept for older rows/API clients. */
     RESOLVED,
-    CLOSED
+    CLOSED,
+    /** Marked as a duplicate of another bug; see {@code Bug.duplicateOf}. */
+    DUPLICATE
 }

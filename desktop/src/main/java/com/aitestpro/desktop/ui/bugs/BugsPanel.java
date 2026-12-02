@@ -88,7 +88,7 @@ public class BugsPanel extends JPanel {
         JPanel filters = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         filters.setOpaque(false);
         statusFilter = new JComboBox<>(new String[]{
-                "All statuses", "OPEN", "IN_PROGRESS", "FIXED", "RETEST", "CLOSED"
+                "All statuses", "OPEN", "IN_PROGRESS", "FIXED", "RETEST", "CLOSED", "DUPLICATE"
         });
         searchField = new JTextField(16);
         searchField.putClientProperty("JTextField.placeholderText", "Search title...");
@@ -173,7 +173,9 @@ public class BugsPanel extends JPanel {
         priorityCombo = new JComboBox<>(new String[]{
                 "P1 (Urgent)", "P2 (High)", "P3 (Normal)", "P4 (Low)"
         });
-        statusCombo = new JComboBox<>(new String[]{"OPEN", "IN_PROGRESS", "FIXED", "RETEST", "CLOSED"});
+        statusCombo = new JComboBox<>(new String[]{
+                "OPEN", "IN_PROGRESS", "FIXED", "RETEST", "CLOSED", "DUPLICATE"
+        });
         severityCombo.insertItemAt("", 0);
         priorityCombo.insertItemAt("", 0);
         severityCombo.setSelectedIndex(0);

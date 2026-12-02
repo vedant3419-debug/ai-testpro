@@ -43,6 +43,7 @@ public class LoginFrame extends JFrame {
 
     public static final String ROLE_TESTER = "QA_TESTER";
     public static final String ROLE_DEVELOPER = "DEVELOPER";
+    public static final String ROLE_ADMIN = "ADMIN";
 
     private static final String CARD_PORTAL = "portal";
     private static final String CARD_METHOD = "method";
@@ -223,10 +224,11 @@ public class LoginFrame extends JFrame {
 
     private JPanel buildPortalCard() {
         JPanel card = formCard("Sign in as");
-        JPanel choices = new JPanel(new GridLayout(1, 2, 16, 0));
+        JPanel choices = new JPanel(new GridLayout(3, 1, 0, 10));
         choices.setOpaque(false);
         choices.add(portalButton("Tester", "Test the app, write cases, report and close bugs", ROLE_TESTER));
         choices.add(portalButton("Developer", "Build the app, edit requirements, view cases", ROLE_DEVELOPER));
+        choices.add(portalButton("Administrator", "Remove user accounts and active logins", ROLE_ADMIN));
         card.add(choices, BorderLayout.CENTER);
         JLabel hint = new JLabel("<html>Your account role is fixed in MySQL and cannot be changed at login.</html>");
         hint.setForeground(AppColors.TEXT_SECONDARY);
@@ -265,9 +267,19 @@ public class LoginFrame extends JFrame {
         return wrap;
     }
 
+    private static String portalName(String role) {
+        if (ROLE_DEVELOPER.equals(role)) {
+            return "Developer";
+        }
+        if (ROLE_ADMIN.equals(role)) {
+            return "Administrator";
+        }
+        return "Tester";
+    }
+
     private void openMethod(String role) {
         selectedRole = role;
-        String label = ROLE_DEVELOPER.equals(role) ? "Developer" : "Tester";
+        String label = portalName(role);
         methodPortalLabel.setText("Portal: " + label + " (role locked)");
         subtitle.setText(label + " — choose verification method");
         cards.show(cardHost, CARD_METHOD);
@@ -645,7 +657,7 @@ public class LoginFrame extends JFrame {
         String challengeId = otpChallengeId;
         runAuth("Verifying OTP…", () -> apiClient.verifyOtp(challengeId, code), session -> {
             stopResendTimer();
-            String roleLabel = "DEVELOPER".equals(session.getRole()) ? "Developer" : "Tester";
+            String roleLabel = portalName(session.getRole());
             JOptionPane.showMessageDialog(this,
                     "Verified. Opening " + roleLabel + " dashboard for " + session.getFullName() + ".",
                     "Access granted", JOptionPane.INFORMATION_MESSAGE);

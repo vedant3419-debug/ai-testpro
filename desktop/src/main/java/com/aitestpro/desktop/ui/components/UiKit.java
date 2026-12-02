@@ -25,36 +25,42 @@ public final class UiKit {
     }
 
     public static JButton primaryButton(String text) {
-        JButton b = new JButton(text);
-        b.setBackground(AppColors.ACCENT);
-        b.setForeground(Color.WHITE);
-        b.setFocusPainted(false);
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        b.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
-        b.setFont(b.getFont().deriveFont(Font.BOLD, 13f));
-        b.setOpaque(true);
+        JButton b = styledButton(text, AppColors.ACCENT, Color.WHITE, true);
         return b;
     }
 
     public static JButton secondaryButton(String text) {
-        JButton b = new JButton(text);
-        b.setBackground(AppColors.CARD_BG);
-        b.setForeground(AppColors.TEXT_PRIMARY);
-        b.setFocusPainted(false);
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        JButton b = styledButton(text, AppColors.CARD_BG, AppColors.TEXT_PRIMARY, false);
         b.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(AppColors.CARD_BORDER),
                 BorderFactory.createEmptyBorder(7, 14, 7, 14)
         ));
-        b.setFont(b.getFont().deriveFont(Font.PLAIN, 13f));
-        b.setOpaque(true);
+        return b;
+    }
+
+    /** Sidebar and accent buttons. Colors are reapplied after every theme change. */
+    public static void applyButtonColors(JButton button, Color background, Color foreground) {
+        Color bg = background == null ? AppColors.ACCENT : background;
+        Color fg = foreground == null ? AppColors.TEXT_PRIMARY : foreground;
+        button.putClientProperty("FlatLaf.style", null);
+        button.setOpaque(true);
+        button.setContentAreaFilled(true);
+        button.setBackground(bg);
+        button.setForeground(fg);
+    }
+
+    private static JButton styledButton(String text, Color background, Color foreground, boolean bold) {
+        JButton b = new JButton(text);
+        applyButtonColors(b, background, foreground);
+        b.setFocusPainted(false);
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
+        b.setFont(b.getFont().deriveFont(bold ? Font.BOLD : Font.PLAIN, 13f));
         return b;
     }
 
     public static JButton dangerButton(String text) {
-        JButton b = primaryButton(text);
-        b.setBackground(AppColors.DANGER);
-        return b;
+        return styledButton(text, AppColors.DANGER, Color.WHITE, true);
     }
 
     public static JButton softButton(String text, Color accent) {
@@ -71,11 +77,7 @@ public final class UiKit {
     }
 
     public static JButton accentButton(String text, Color accent) {
-        JButton b = primaryButton(text);
-        if (accent != null) {
-            b.setBackground(accent);
-        }
-        return b;
+        return styledButton(text, accent == null ? AppColors.ACCENT : accent, Color.WHITE, true);
     }
 
     public static JPanel pageHeader(String title, String subtitle) {

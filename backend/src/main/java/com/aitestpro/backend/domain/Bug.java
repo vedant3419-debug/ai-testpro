@@ -49,6 +49,11 @@ public class Bug extends BaseEntity {
     @JoinColumn(name = "parent_bug_id")
     private Bug parentBug;
 
+    /** Original bug when this ticket is marked {@link BugStatus#DUPLICATE}. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "duplicate_of_bug_id")
+    private Bug duplicateOf;
+
     @Column(nullable = false, length = 250)
     private String title;
 
@@ -238,6 +243,14 @@ public class Bug extends BaseEntity {
         this.parentBug = parentBug;
     }
 
+    public Bug getDuplicateOf() {
+        return duplicateOf;
+    }
+
+    public void setDuplicateOf(Bug duplicateOf) {
+        this.duplicateOf = duplicateOf;
+    }
+
     public String getTitle() {
         return title;
     }
@@ -396,8 +409,9 @@ public class Bug extends BaseEntity {
         if (status != BugStatus.READY_FOR_RETEST
                 && status != BugStatus.RESOLVED
                 && status != BugStatus.OPEN
-                && status != BugStatus.IN_PROGRESS) {
-            throw new BusinessException("Only open, in-progress, or ready-for-retest bugs can be closed.");
+                && status != BugStatus.IN_PROGRESS
+                && status != BugStatus.DUPLICATE) {
+            throw new BusinessException("Only open, in-progress, ready-for-retest, or duplicate bugs can be closed.");
         }
         this.status = BugStatus.CLOSED;
     }
@@ -405,10 +419,31 @@ public class Bug extends BaseEntity {
     public void reopen() {
         if (status != BugStatus.CLOSED
                 && status != BugStatus.READY_FOR_RETEST
-                && status != BugStatus.RESOLVED) {
-            throw new BusinessException("Only closed or ready-for-retest bugs can be reopened.");
+                && status != BugStatus.RESOLVED
+                && status != BugStatus.DUPLICATE) {
+            throw new BusinessException("Only closed, ready-for-retest, or duplicate bugs can be reopened.");
         }
         this.status = BugStatus.OPEN;
+        this.duplicateOf = null;
+    }
+
+    /**
+     * Marks this bug as a duplicate of {@code original}. Both must be non-null and distinct.
+     */
+    public void markDuplicate(Bug original) {
+        if (original == null) {
+            throw new BusinessException("Original bug ID is required when status is Duplicate.");
+        }
+        if (original == this
+                || (getId() != null && getId().equals(original.getId()))
+                || (publicId != null && publicId.equals(original.getPublicId()))) {
+            throw new BusinessException("A bug cannot be marked as a duplicate of itself.");
+        }
+        if (status == BugStatus.CLOSED) {
+            throw new BusinessException("Closed bugs must be reopened before other status changes.");
+        }
+        this.duplicateOf = original;
+        this.status = BugStatus.DUPLICATE;
     }
 
     /**
@@ -418,12 +453,18 @@ public class Bug extends BaseEntity {
         if (next == null) {
             throw new BusinessException("Status is required.");
         }
+        if (next == BugStatus.DUPLICATE) {
+            throw new BusinessException("Use markDuplicate with the original Bug ID for Duplicate status.");
+        }
         BugStatus target = next == BugStatus.RESOLVED ? BugStatus.READY_FOR_RETEST : next;
         if (target == status) {
             return;
         }
         if (status == BugStatus.CLOSED && target != BugStatus.OPEN) {
             throw new BusinessException("Closed bugs must be reopened before other status changes.");
+        }
+        if (target != BugStatus.DUPLICATE) {
+            this.duplicateOf = null;
         }
         this.status = target;
     }

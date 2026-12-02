@@ -117,7 +117,7 @@ public class ReportsAnalyticsPanel extends JPanel {
     });
     private final JComboBox<String> statusFilter = new JComboBox<>(new String[]{
             "", "NOT_RUN", "PASS", "FAIL", "SKIPPED",
-            "OPEN", "IN_PROGRESS", "READY_FOR_RETEST", "RESOLVED", "CLOSED"
+            "OPEN", "IN_PROGRESS", "READY_FOR_RETEST", "RESOLVED", "CLOSED", "DUPLICATE"
     });
     private final JTextField searchField = new JTextField(14);
     private final JComboBox<SavedFilterItem> savedFilterCombo = new JComboBox<>();
@@ -485,6 +485,7 @@ public class ReportsAnalyticsPanel extends JPanel {
             case "ready for retest" -> "READY_FOR_RETEST";
             case "resolved" -> "RESOLVED";
             case "closed" -> "CLOSED";
+            case "duplicate" -> "DUPLICATE";
             default -> null;
         };
     }

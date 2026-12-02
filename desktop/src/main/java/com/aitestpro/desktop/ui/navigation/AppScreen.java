@@ -13,6 +13,7 @@ public enum AppScreen {
     LEARN("Learn", true, true),
     REPORTS("Reports", true, true),
     CONNECT("Connect", true, true),
+    USER_LOGINS("User Logins", true, true),
     /**
      * Former sidebar Test Runs page — kept for safe redirects only (not shown in nav).
      * MySQL test-run data is preserved; open a project’s Test Runs tab if needed.

@@ -27,6 +27,8 @@ public class BugResponse {
     private final Long testCaseId;
     private final Long parentBugId;
     private final String parentPublicId;
+    private final Long duplicateOfBugId;
+    private final String duplicateOfPublicId;
     private final String caseTitle;
     private final String steps;
     private final String expectedResult;
@@ -63,6 +65,8 @@ public class BugResponse {
             Long testCaseId,
             Long parentBugId,
             String parentPublicId,
+            Long duplicateOfBugId,
+            String duplicateOfPublicId,
             String caseTitle,
             String steps,
             String expectedResult,
@@ -98,6 +102,8 @@ public class BugResponse {
         this.testCaseId = testCaseId;
         this.parentBugId = parentBugId;
         this.parentPublicId = parentPublicId;
+        this.duplicateOfBugId = duplicateOfBugId;
+        this.duplicateOfPublicId = duplicateOfPublicId;
         this.caseTitle = caseTitle;
         this.steps = steps;
         this.expectedResult = expectedResult;
@@ -212,6 +218,8 @@ public class BugResponse {
                 linkedCase != null ? linkedCase.getId() : null,
                 bug.getParentBug() != null ? bug.getParentBug().getId() : null,
                 bug.getParentBug() != null ? bug.getParentBug().getPublicId() : null,
+                bug.getDuplicateOf() != null ? bug.getDuplicateOf().getId() : null,
+                bug.getDuplicateOf() != null ? bug.getDuplicateOf().getPublicId() : null,
                 caseTitle,
                 caseSteps,
                 caseExpected,
@@ -271,6 +279,14 @@ public class BugResponse {
 
     public String getParentPublicId() {
         return parentPublicId;
+    }
+
+    public Long getDuplicateOfBugId() {
+        return duplicateOfBugId;
+    }
+
+    public String getDuplicateOfPublicId() {
+        return duplicateOfPublicId;
     }
 
     public String getCaseTitle() {

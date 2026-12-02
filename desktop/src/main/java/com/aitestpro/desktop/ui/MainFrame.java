@@ -3,6 +3,7 @@ package com.aitestpro.desktop.ui;
 import com.aitestpro.desktop.api.BackendApiClient;
 import com.aitestpro.desktop.session.UserSession;
 import com.aitestpro.desktop.ui.auth.LoginFrame;
+import com.aitestpro.desktop.ui.admin.AdminUsersPanel;
 import com.aitestpro.desktop.ui.dashboard.DashboardPanel;
 import com.aitestpro.desktop.ui.datamanagement.DataManagementPanel;
 import com.aitestpro.desktop.ui.navigation.AppScreen;
@@ -121,6 +122,7 @@ public class MainFrame extends JFrame {
         screens.put(AppScreen.LEARN, learnPanel);
         screens.put(AppScreen.REPORTS, dailyReportsPanel);
         screens.put(AppScreen.CONNECT, connectPanel);
+        screens.put(AppScreen.USER_LOGINS, new AdminUsersPanel(apiClient));
         screens.put(AppScreen.SETTINGS, settingsTabs);
         screens.put(AppScreen.PROJECT_WORKSPACE, workspacePanel);
         // Former Test Runs sidebar page redirects to Dashboard (see resolveScreen).

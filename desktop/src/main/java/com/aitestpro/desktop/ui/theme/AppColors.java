@@ -136,6 +136,9 @@ public final class AppColors {
             return NEUTRAL;
         }
         String s = status.trim().toUpperCase();
+        if (s.contains("DUPLICATE")) {
+            return new Color(120, 128, 140); // distinct grey for Duplicate bugs
+        }
         if (s.contains("PASS")) {
             return SUCCESS;
         }

@@ -13,6 +13,7 @@ public class UserResponse {
     private final String fullName;
     private final UserRole role;
     private final boolean active;
+    private final boolean loggedIn;
     private final Instant createdAt;
     private final Instant updatedAt;
 
@@ -23,6 +24,7 @@ public class UserResponse {
             String fullName,
             UserRole role,
             boolean active,
+            boolean loggedIn,
             Instant createdAt,
             Instant updatedAt
     ) {
@@ -32,11 +34,16 @@ public class UserResponse {
         this.fullName = fullName;
         this.role = role;
         this.active = active;
+        this.loggedIn = loggedIn;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
 
     public static UserResponse from(User user) {
+        return from(user, false);
+    }
+
+    public static UserResponse from(User user, boolean loggedIn) {
         return new UserResponse(
                 user.getId(),
                 user.getUsername(),
@@ -44,6 +51,7 @@ public class UserResponse {
                 user.getFullName(),
                 user.getRole(),
                 user.isActive(),
+                loggedIn,
                 user.getCreatedAt(),
                 user.getUpdatedAt()
         );
@@ -71,6 +79,10 @@ public class UserResponse {
 
     public boolean isActive() {
         return active;
+    }
+
+    public boolean isLoggedIn() {
+        return loggedIn;
     }
 
     public Instant getCreatedAt() {

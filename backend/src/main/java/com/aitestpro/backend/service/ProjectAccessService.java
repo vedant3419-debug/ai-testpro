@@ -74,6 +74,18 @@ public class ProjectAccessService {
      * Owner or project member may access project details and related data.
      * Developers see the same shared projects as members (synced from real tester projects).
      */
+    /**
+     * Same rules as {@link #requireProjectAccess}, but a denied project does not abort the caller's transaction.
+     */
+    public boolean canAccessProject(Long projectId) {
+        try {
+            requireProjectAccess(projectId);
+            return true;
+        } catch (ForbiddenException | ResourceNotFoundException ex) {
+            return false;
+        }
+    }
+
     public Project requireProjectAccess(Long projectId) {
         Project project = projectRepository.findByIdAndDeletedAtIsNull(projectId)
                 .orElseThrow(() -> new ResourceNotFoundException("Project not found: " + projectId));

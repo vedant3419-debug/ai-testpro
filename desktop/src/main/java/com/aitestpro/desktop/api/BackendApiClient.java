@@ -85,11 +85,27 @@ public class BackendApiClient {
             UserDto user = new UserDto();
             user.setId(node.path("id").asLong());
             user.setUsername(node.path("username").asText());
+            user.setEmail(node.path("email").asText(""));
             user.setFullName(node.path("fullName").asText());
             user.setRole(node.path("role").asText());
+            user.setLoggedIn(node.path("loggedIn").asBoolean(false));
             users.add(user);
         }
         return users;
+    }
+
+    public void deleteUser(long id) throws ApiException {
+        sendJson("DELETE", "/api/users/" + id, null, 204);
+    }
+
+    public int deleteLoggedInUsers() throws ApiException {
+        JsonNode response = sendJson("DELETE", "/api/users/logged-in", null, 200);
+        return response.path("deleted").asInt(0);
+    }
+
+    public int deleteUsersByRole(String role) throws ApiException {
+        JsonNode response = sendJson("DELETE", "/api/users/by-role/" + role, null, 200);
+        return response.path("deleted").asInt(0);
     }
 
     public LoginChallengeDto signup(
@@ -441,14 +457,26 @@ public class BackendApiClient {
     }
 
     public JsonNode updateBugStatus(long bugId, String status) throws ApiException {
-        return updateBugStatus(bugId, status, null);
+        return updateBugStatus(bugId, status, null, null);
     }
 
     public JsonNode updateBugStatus(long bugId, String status, String closeComment) throws ApiException {
+        return updateBugStatus(bugId, status, closeComment, null);
+    }
+
+    public JsonNode updateBugStatus(
+            long bugId,
+            String status,
+            String closeComment,
+            String originalBugPublicId
+    ) throws ApiException {
         ObjectNode body = objectMapper.createObjectNode();
         body.put("status", status);
         if (closeComment != null && !closeComment.isBlank()) {
             body.put("comment", closeComment);
+        }
+        if (originalBugPublicId != null && !originalBugPublicId.isBlank()) {
+            body.put("originalBugPublicId", originalBugPublicId.trim());
         }
         return sendJson("POST", "/api/bugs/" + bugId + "/status", body.toString(), 200);
     }

@@ -7,6 +7,7 @@ public class UserDto {
     private String email;
     private String fullName;
     private String role;
+    private boolean loggedIn;
 
     public Long getId() {
         return id;
@@ -46,5 +47,13 @@ public class UserDto {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public boolean isLoggedIn() {
+        return loggedIn;
+    }
+
+    public void setLoggedIn(boolean loggedIn) {
+        this.loggedIn = loggedIn;
     }
 }

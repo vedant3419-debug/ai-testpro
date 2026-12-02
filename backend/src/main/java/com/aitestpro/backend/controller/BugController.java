@@ -139,8 +139,23 @@ public class BugController {
 
     @PostMapping("/{id}/status")
     public BugResponse updateStatus(@PathVariable Long id, @RequestBody Map<String, String> body) {
-        BugStatus status = BugStatus.valueOf(body.get("status"));
-        return bugService.updateStatus(id, status, body.get("comment"));
+        String rawStatus = body.get("status");
+        if (rawStatus == null || rawStatus.isBlank()) {
+            throw new com.aitestpro.backend.common.BusinessException("Status is required.");
+        }
+        BugStatus status;
+        try {
+            status = BugStatus.valueOf(rawStatus.trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            throw new com.aitestpro.backend.common.BusinessException(
+                    "Unknown bug status: " + rawStatus
+                            + ". Use OPEN, IN_PROGRESS, READY_FOR_RETEST, CLOSED, or DUPLICATE.");
+        }
+        String originalId = body.get("originalBugPublicId");
+        if (originalId == null || originalId.isBlank()) {
+            originalId = body.get("duplicateOfPublicId");
+        }
+        return bugService.updateStatus(id, status, body.get("comment"), originalId);
     }
 
     @PostMapping("/{id}/retests")
