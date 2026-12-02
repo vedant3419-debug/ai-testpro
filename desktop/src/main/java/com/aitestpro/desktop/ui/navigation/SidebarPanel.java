@@ -2,6 +2,7 @@ package com.aitestpro.desktop.ui.navigation;
 
 import com.aitestpro.desktop.session.UserSession;
 import com.aitestpro.desktop.ui.components.AppIcons;
+import com.aitestpro.desktop.ui.components.UiKit;
 import com.aitestpro.desktop.ui.theme.AppColors;
 
 import javax.swing.BorderFactory;
@@ -119,6 +120,9 @@ public class SidebarPanel extends JPanel {
                     && (screen == AppScreen.TEST_CASES || screen == AppScreen.REPORTS)) {
                 continue;
             }
+            if (screen == AppScreen.USER_LOGINS && !UserSession.isAdmin()) {
+                continue;
+            }
             JButton button = createNavButton(screen, e -> onNavigate.accept(screen));
             buttons.put(screen, button);
             navList.add(button);
@@ -148,11 +152,9 @@ public class SidebarPanel extends JPanel {
         signOut.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         signOut.setFocusPainted(false);
         signOut.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        signOut.setBackground(AppColors.SIDEBAR_HOVER);
-        signOut.setForeground(AppColors.SIDEBAR_TEXT);
-        signOut.setOpaque(true);
         signOut.setBorderPainted(false);
         signOut.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
+        paintChromeButton(signOut, AppColors.SIDEBAR_HOVER, Color.WHITE);
         signOut.addActionListener(e -> {
             if (onSignOut != null) {
                 onSignOut.run();
@@ -197,7 +199,8 @@ public class SidebarPanel extends JPanel {
         brand.setVisible(!collapsed);
         tagline.setVisible(!collapsed);
         userLabel.setVisible(!collapsed);
-        signOut.setText(collapsed ? "⎋" : "Sign Out");
+        signOut.setText(collapsed ? "Out" : "Sign Out");
+        paintChromeButton(signOut, AppColors.SIDEBAR_HOVER, Color.WHITE);
         signOut.setToolTipText("Sign Out");
         collapseBtn.setIcon(AppIcons.of(collapsed ? AppIcons.Kind.EXPAND : AppIcons.Kind.COLLAPSE, 14, AppColors.SIDEBAR_TEXT));
         collapseBtn.setText(collapsed ? "" : " Collapse menu");
@@ -250,21 +253,21 @@ public class SidebarPanel extends JPanel {
         this.active = screen.isInSidebar() ? screen : AppScreen.PROJECTS;
         setBackground(AppColors.SIDEBAR_BG);
         refreshUserLabel();
+        paintChromeButton(signOut, AppColors.SIDEBAR_HOVER, Color.WHITE);
+        paintChromeButton(collapseBtn, AppColors.SIDEBAR_HOVER, AppColors.SIDEBAR_TEXT);
         for (Map.Entry<AppScreen, JButton> entry : buttons.entrySet()) {
             boolean selected = entry.getKey() == active;
             JButton button = entry.getValue();
             button.setIcon(selected ? AppIcons.forScreenActive(entry.getKey()) : AppIcons.forScreen(entry.getKey()));
             if (selected) {
-                button.setBackground(AppColors.SIDEBAR_ACTIVE);
-                button.setForeground(Color.WHITE);
+                paintChromeButton(button, AppColors.SIDEBAR_ACTIVE, Color.WHITE);
                 button.setFont(button.getFont().deriveFont(Font.BOLD, 13.5f));
                 button.setBorder(BorderFactory.createCompoundBorder(
                         BorderFactory.createMatteBorder(0, 4, 0, 0, Color.WHITE),
                         BorderFactory.createEmptyBorder(10, collapsed ? 8 : 10, 10, collapsed ? 8 : 12)
                 ));
             } else {
-                button.setBackground(AppColors.SIDEBAR_BG);
-                button.setForeground(AppColors.SIDEBAR_TEXT);
+                paintChromeButton(button, AppColors.SIDEBAR_BG, AppColors.SIDEBAR_TEXT);
                 button.setFont(button.getFont().deriveFont(Font.PLAIN, 13.5f));
                 button.setBorder(BorderFactory.createEmptyBorder(10, collapsed ? 8 : 14, 10, collapsed ? 8 : 12));
             }
@@ -273,5 +276,10 @@ public class SidebarPanel extends JPanel {
             button.setBorderPainted(true);
         }
         repaint();
+    }
+
+    /** Always a dark sidebar control with light text, in both Light and Dark Mode. */
+    private static void paintChromeButton(JButton button, Color background, Color foreground) {
+        UiKit.applyButtonColors(button, background, foreground);
     }
 }

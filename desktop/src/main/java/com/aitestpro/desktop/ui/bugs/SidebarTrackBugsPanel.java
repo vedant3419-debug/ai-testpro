@@ -11,6 +11,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.SwingWorker;
@@ -55,6 +56,7 @@ public class SidebarTrackBugsPanel extends JPanel {
 
         trackBugsPanel = new TrackBugsPanel();
         trackBugsPanel.setOnOpenBug(this::showBugTicket);
+        trackBugsPanel.setOnMarkDuplicate(this::markDuplicateFromList);
         ticketPanel = new BugTicketPanel(apiClient, ignored -> closeTicket());
         ticketPanel.setOnSaved(ignored -> {
             ProjectContext.markBugsChanged();
@@ -166,6 +168,48 @@ public class SidebarTrackBugsPanel extends JPanel {
         ProjectContext.setLastProjectId(restoreProjectId);
         showCard(CARD_TICKET);
         ticketPanel.openBug(item.project(), bugId);
+    }
+
+    private void markDuplicateFromList(long bugId) {
+        String currentPublic = trackBugsPanel.selectedBugPublicId();
+        String originalId = JOptionPane.showInputDialog(
+                this,
+                "Enter the original Bug ID this ticket duplicates (e.g. BUG-000001):\n"
+                        + (currentPublic == null ? "" : ("Selected: " + currentPublic)),
+                "");
+        if (originalId == null) {
+            return;
+        }
+        String trimmed = originalId.trim();
+        if (trimmed.isBlank()) {
+            JOptionPane.showMessageDialog(this,
+                    "Original Bug ID is required for Duplicate status.",
+                    "Mark Duplicate", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        setBusy(true, "Marking Duplicate…");
+        SwingWorker<JsonNode, Void> worker = new SwingWorker<>() {
+            @Override
+            protected JsonNode doInBackground() throws Exception {
+                return apiClient.updateBugStatus(bugId, "DUPLICATE", null, trimmed);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    get();
+                    ProjectContext.markBugsChanged();
+                    hint.setText("Marked Duplicate of " + trimmed + ".");
+                    hint.setForeground(AppColors.SUCCESS);
+                    reloadBugs();
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(SidebarTrackBugsPanel.this, root(ex),
+                            "Mark Duplicate", JOptionPane.ERROR_MESSAGE);
+                    setBusy(false, "Idle");
+                }
+            }
+        };
+        worker.execute();
     }
 
     private void closeTicket() {

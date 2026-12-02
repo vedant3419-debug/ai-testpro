@@ -1,4 +1,4 @@
-﻿package com.aitestpro.backend.automation;
+package com.aitestpro.backend.automation;
 
 /** Allowlisted browser actions for smoke tests. */
 public enum AllowlistedActionType {

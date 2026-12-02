@@ -86,8 +86,8 @@ public class AnalyticsService {
                         + "AND b.severity = 'CRITICAL' AND b.status IN ('OPEN','IN_PROGRESS','READY_FOR_RETEST')",
                 projectIds
         );
-        // Resolved = actually resolved/closed only (not READY_FOR_RETEST).
-        long resolvedBugs = countBugsByStatuses(projectIds, List.of("RESOLVED", "CLOSED"));
+        // Resolved = resolved/closed/duplicate (not READY_FOR_RETEST).
+        long resolvedBugs = countBugsByStatuses(projectIds, List.of("RESOLVED", "CLOSED", "DUPLICATE"));
         long activeTesters = countLong(
                 "SELECT COUNT(DISTINCT uid) FROM ("
                         + " SELECT tc.created_by_id AS uid FROM test_cases tc WHERE tc.project_id IN (" + inClause(projectIds) + ")"
@@ -151,13 +151,15 @@ public class AnalyticsService {
         long retest = countBugs(projectIds, "b.status = 'READY_FOR_RETEST'", fromTs, toTs);
         long resolved = countBugs(projectIds, "b.status = 'RESOLVED'", fromTs, toTs);
         long closed = countBugs(projectIds, "b.status = 'CLOSED'", fromTs, toTs);
-        long bugTotal = open + inProgress + retest + resolved + closed;
+        long duplicate = countBugs(projectIds, "b.status = 'DUPLICATE'", fromTs, toTs);
+        long bugTotal = open + inProgress + retest + resolved + closed + duplicate;
         List<ChartSliceResponse> bugStatus = List.of(
                 ChartSliceResponse.withShare("Open", open, bugTotal),
                 ChartSliceResponse.withShare("In Progress", inProgress, bugTotal),
                 ChartSliceResponse.withShare("Ready for Retest", retest, bugTotal),
                 ChartSliceResponse.withShare("Resolved", resolved, bugTotal),
-                ChartSliceResponse.withShare("Closed", closed, bugTotal)
+                ChartSliceResponse.withShare("Closed", closed, bugTotal),
+                ChartSliceResponse.withShare("Duplicate", duplicate, bugTotal)
         );
 
         List<ChartSliceResponse> executionTrend = executionTrend(projectIds, fromTs, toTs);
@@ -166,7 +168,7 @@ public class AnalyticsService {
                 + "Passed + Failed + Blocked + Not Run = " + totalCases + " total cases.";
         String bugDesc = "Live bug counts by status from MySQL. "
                 + "Open pipeline = Open + In Progress + Ready for Retest ("
-                + effectiveKpis.getOpenBugs() + "). Resolved card = Resolved + Closed ("
+                + effectiveKpis.getOpenBugs() + "). Resolved card = Resolved + Closed + Duplicate ("
                 + effectiveKpis.getResolvedBugs() + ").";
         String trendDesc = executionTrend.isEmpty()
                 ? "No test executions with a recorded executed_at timestamp in this range."
@@ -185,7 +187,7 @@ public class AnalyticsService {
         long criticalBugs = countBugs(projectIds,
                 "b.severity = 'CRITICAL' AND b.status IN ('OPEN','IN_PROGRESS','READY_FOR_RETEST')",
                 fromTs, toTs);
-        long resolvedBugs = countBugsByStatuses(projectIds, List.of("RESOLVED", "CLOSED"), fromTs, toTs);
+        long resolvedBugs = countBugsByStatuses(projectIds, List.of("RESOLVED", "CLOSED", "DUPLICATE"), fromTs, toTs);
         return new AnalyticsKpiResponse(
                 projectIds.size(),
                 status.total(),
@@ -782,7 +784,8 @@ public class AnalyticsService {
     private ReportDataResponse bugByStatus(
             ReportCatalog catalog, List<Long> projectIds, Instant from, Instant to, int page, int size
     ) {
-        List<String> statuses = List.of("OPEN", "IN_PROGRESS", "READY_FOR_RETEST", "RESOLVED", "CLOSED");
+        List<String> statuses = List.of(
+                "OPEN", "IN_PROGRESS", "READY_FOR_RETEST", "RESOLVED", "CLOSED", "DUPLICATE");
         List<ChartSliceResponse> chart = new ArrayList<>();
         List<Map<String, Object>> rows = new ArrayList<>();
         for (String st : statuses) {

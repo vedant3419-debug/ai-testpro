@@ -456,6 +456,10 @@ public class BugService {
     @Transactional(readOnly = true)
     public BugResponse get(Long id) {
         Bug bug = requireAccessibleBug(id);
+        // Touch lazy duplicateOf so response can include original Bug ID.
+        if (bug.getDuplicateOf() != null) {
+            bug.getDuplicateOf().getPublicId();
+        }
         User current = projectAccessService.requireCurrentUser();
         return BugResponse.from(
                 bug,
@@ -471,15 +475,66 @@ public class BugService {
     }
 
     public BugResponse updateStatus(Long id, BugStatus status, String closeComment) {
+        return updateStatus(id, status, closeComment, null);
+    }
+
+    public BugResponse updateStatus(Long id, BugStatus status, String closeComment, String originalBugPublicId) {
         Bug bug = requireReporterBug(id);
         User actor = projectAccessService.requireCurrentUser();
         if (status == BugStatus.CLOSED) {
             return closeWithComment(bug, actor, closeComment);
         }
         String old = bug.getStatus().name();
+        if (status == BugStatus.DUPLICATE) {
+            Bug original = resolveOriginalBug(bug, originalBugPublicId);
+            bug.markDuplicate(original);
+            ensureDuplicateLink(bug, original, actor);
+            recordIfChanged(bug, actor, "status", old, BugStatus.DUPLICATE.name());
+            recordIfChanged(bug, actor, "duplicateOf", null, original.getPublicId());
+            return get(id);
+        }
         bug.applyTicketStatus(status);
         recordIfChanged(bug, actor, "status", old, bug.getStatus().name());
         return get(id);
+    }
+
+    private Bug resolveOriginalBug(Bug duplicate, String originalBugPublicId) {
+        if (originalBugPublicId == null || originalBugPublicId.isBlank()) {
+            throw new BusinessException(
+                    "Original Bug ID is required when status is Duplicate (e.g. BUG-000001).");
+        }
+        String key = originalBugPublicId.trim().toUpperCase();
+        Bug original = bugRepository.findByPublicId(key)
+                .or(() -> {
+                    String digits = key.replaceAll("[^0-9]", "");
+                    if (digits.isBlank()) {
+                        return java.util.Optional.empty();
+                    }
+                    try {
+                        return bugRepository.findByPublicIdNumber(Long.parseLong(digits));
+                    } catch (NumberFormatException ex) {
+                        return java.util.Optional.empty();
+                    }
+                })
+                .orElseThrow(() -> new BusinessException(
+                        "Original bug not found: " + originalBugPublicId.trim()));
+        if (!duplicate.getProject().getId().equals(original.getProject().getId())) {
+            throw new BusinessException("Original bug must belong to the same project.");
+        }
+        if (duplicate.getId() != null && duplicate.getId().equals(original.getId())) {
+            throw new BusinessException("A bug cannot be marked as a duplicate of itself.");
+        }
+        return original;
+    }
+
+    private void ensureDuplicateLink(Bug from, Bug to, User actor) {
+        if (bugLinkRepository.findByFromBugIdAndToBugIdAndLinkType(
+                from.getId(), to.getId(), BugLink.TYPE_DUPLICATE).isPresent()) {
+            return;
+        }
+        BugLink link = bugLinkRepository.save(new BugLink(from, to, BugLink.TYPE_DUPLICATE));
+        from.getOutgoingLinks().add(link);
+        recordHistory(from, actor, "link", null, to.getPublicId() + " (DUPLICATE)");
     }
 
     public BugResponse addRetest(Long bugId, CreateRetestRequest request) {
@@ -619,7 +674,7 @@ public class BugService {
     }
 
     /**
-     * Reporter (tester who filed it) or any project developer may edit / close.
+     * Reporter, assigned tester, or any project developer may edit / change status (incl. Duplicate).
      * Developers need this to correct tester mistakes and keep tickets accurate.
      */
     private Bug requireReporterBug(Long id) {
@@ -627,7 +682,7 @@ public class BugService {
         User current = projectAccessService.requireCurrentUser();
         if (!canEditBug(bug, current)) {
             throw new ForbiddenException(
-                    "Only the tester who created this bug, or a project developer, can edit or close it.");
+                    "Only the creator, the assigned tester, or a project developer can edit or change status.");
         }
         return bug;
     }
@@ -642,7 +697,11 @@ public class BugService {
         Long reporterId = bug.getReportedBy() != null
                 ? bug.getReportedBy().getId()
                 : (bug.getCreatedBy() != null ? bug.getCreatedBy().getId() : null);
-        return reporterId != null && current.getId().equals(reporterId);
+        if (reporterId != null && current.getId().equals(reporterId)) {
+            return true;
+        }
+        Long assignedTesterId = bug.getAssignedTester() != null ? bug.getAssignedTester().getId() : null;
+        return assignedTesterId != null && current.getId().equals(assignedTesterId);
     }
 
     private void notifyParentAuthorOfReply(

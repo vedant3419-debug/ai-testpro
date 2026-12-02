@@ -1572,12 +1572,7 @@ public class DailyReportService {
     }
 
     private boolean projectAccessAllowed(User user, long projectId) {
-        try {
-            projectAccessService.requireProjectAccess(projectId);
-            return true;
-        } catch (ForbiddenException ex) {
-            return false;
-        }
+        return projectAccessService.canAccessProject(projectId);
     }
 
     private static String dayName(LocalDate date) {

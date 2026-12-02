@@ -386,10 +386,10 @@ public class AuthService {
     }
 
     private static UserRole requirePortalRole(UserRole role) {
-        if (role == UserRole.QA_TESTER || role == UserRole.DEVELOPER) {
+        if (role == UserRole.QA_TESTER || role == UserRole.DEVELOPER || role == UserRole.ADMIN) {
             return role;
         }
-        throw new BusinessException("Choose Tester or Developer to continue.");
+        throw new BusinessException("Choose Tester, Developer, or Administrator to continue.");
     }
 
     private static String roleLabel(UserRole role) {
@@ -398,6 +398,9 @@ public class AuthService {
         }
         if (role == UserRole.QA_TESTER) {
             return "Tester";
+        }
+        if (role == UserRole.ADMIN) {
+            return "Administrator";
         }
         return role == null ? "unknown role" : role.name();
     }

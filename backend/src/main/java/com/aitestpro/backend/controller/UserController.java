@@ -1,5 +1,6 @@
 package com.aitestpro.backend.controller;
 
+import com.aitestpro.backend.domain.enums.UserRole;
 import com.aitestpro.backend.dto.user.CreateUserRequest;
 import com.aitestpro.backend.dto.user.UpdateUserRequest;
 import com.aitestpro.backend.dto.user.UserResponse;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/users")
@@ -46,6 +48,22 @@ public class UserController {
     @PutMapping("/{id}")
     public UserResponse update(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest request) {
         return userService.update(id, request);
+    }
+
+    @DeleteMapping("/logged-in")
+    public Map<String, Integer> deleteLoggedIn() {
+        return Map.of("deleted", userService.deleteLoggedInUsers());
+    }
+
+    @DeleteMapping("/by-role/{role}")
+    public Map<String, Integer> deleteByRole(@PathVariable String role) {
+        UserRole parsed;
+        try {
+            parsed = UserRole.valueOf(role.trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            throw new com.aitestpro.backend.common.BusinessException("Unknown role: " + role);
+        }
+        return Map.of("deleted", userService.deleteByRole(parsed));
     }
 
     @DeleteMapping("/{id}")

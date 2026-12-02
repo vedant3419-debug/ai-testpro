@@ -43,7 +43,7 @@ import java.util.function.LongConsumer;
 public class TrackBugsPanel extends JPanel {
 
     private static final String[] PHASE_FILTERS = {
-            "All", "Review", "Fix", "Ready for retest", "Closed"
+            "All", "Review", "Fix", "Ready for retest", "Closed", "Duplicate"
     };
     private static final DateTimeFormatter UPDATED_FMT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(ZoneId.systemDefault());
@@ -53,10 +53,12 @@ public class TrackBugsPanel extends JPanel {
     private final JComboBox<String> phaseFilter = new JComboBox<>(PHASE_FILTERS);
     private final JLabel hint = new JLabel(" ");
     private final JButton openButton = UiKit.primaryButton("Open Ticket");
+    private final JButton duplicateButton = UiKit.secondaryButton("Mark Duplicate");
     private final List<TrackBugRow> allRows = new ArrayList<>();
     private final List<TrackBugRow> visibleRows = new ArrayList<>();
 
     private LongConsumer onOpenBug = id -> { };
+    private LongConsumer onMarkDuplicate = id -> { };
     private long lastOpenAtMs;
 
     public TrackBugsPanel() {
@@ -178,6 +180,9 @@ public class TrackBugsPanel extends JPanel {
         if (openButton != null) {
             openButton.setEnabled(true);
         }
+        if (duplicateButton != null) {
+            duplicateButton.setEnabled(true);
+        }
         if (phaseFilter != null) {
             phaseFilter.setEnabled(true);
         }
@@ -228,6 +233,34 @@ public class TrackBugsPanel extends JPanel {
 
     public void setOnOpenBug(LongConsumer onOpenBug) {
         this.onOpenBug = onOpenBug == null ? id -> { } : onOpenBug;
+    }
+
+    public void setOnMarkDuplicate(LongConsumer onMarkDuplicate) {
+        this.onMarkDuplicate = onMarkDuplicate == null ? id -> { } : onMarkDuplicate;
+    }
+
+    public Long selectedBugId() {
+        int viewRow = table.getSelectedRow();
+        if (viewRow < 0) {
+            return null;
+        }
+        int modelRow = table.convertRowIndexToModel(viewRow);
+        if (modelRow < 0 || modelRow >= visibleRows.size()) {
+            return null;
+        }
+        return visibleRows.get(modelRow).id();
+    }
+
+    public String selectedBugPublicId() {
+        int viewRow = table.getSelectedRow();
+        if (viewRow < 0) {
+            return null;
+        }
+        int modelRow = table.convertRowIndexToModel(viewRow);
+        if (modelRow < 0 || modelRow >= visibleRows.size()) {
+            return null;
+        }
+        return visibleRows.get(modelRow).publicId();
     }
 
     /** Replace rows from a {@code GET /api/bugs?projectId=} payload. */
@@ -333,6 +366,16 @@ public class TrackBugsPanel extends JPanel {
         phaseFilter.setPreferredSize(new Dimension(150, 28));
         filters.add(phaseFilter);
         filters.add(openButton);
+        filters.add(duplicateButton);
+        duplicateButton.addActionListener(e -> {
+            Long id = selectedBugId();
+            if (id == null) {
+                hint.setText("Select a bug first, then Mark Duplicate.");
+                hint.setForeground(AppColors.WARNING);
+                return;
+            }
+            onMarkDuplicate.accept(id);
+        });
 
         header.add(titles, BorderLayout.WEST);
         header.add(filters, BorderLayout.EAST);
@@ -386,7 +429,8 @@ public class TrackBugsPanel extends JPanel {
         REVIEW("Review"),
         FIX("Fix"),
         READY_FOR_RETEST("Ready for retest"),
-        CLOSED("Closed");
+        CLOSED("Closed"),
+        DUPLICATE("Duplicate");
 
         private final String label;
 
@@ -404,6 +448,7 @@ public class TrackBugsPanel extends JPanel {
                 case FIX -> AppColors.ACCENT;
                 case READY_FOR_RETEST -> AppColors.SUCCESS;
                 case CLOSED -> AppColors.TEXT_SECONDARY;
+                case DUPLICATE -> new Color(120, 128, 140);
             };
         }
 
@@ -415,6 +460,7 @@ public class TrackBugsPanel extends JPanel {
                 case "IN_PROGRESS" -> FIX;
                 case "READY_FOR_RETEST", "RESOLVED" -> READY_FOR_RETEST;
                 case "CLOSED" -> CLOSED;
+                case "DUPLICATE" -> DUPLICATE;
                 default -> REVIEW; // OPEN and unknown
             };
         }
@@ -497,7 +543,12 @@ public class TrackBugsPanel extends JPanel {
             } else if (!isSelected) {
                 c.setBackground(table.getBackground());
             }
-            setForeground(AppColors.TEXT_PRIMARY);
+            if (isSelected) {
+                setForeground(table.getSelectionForeground());
+                c.setBackground(table.getSelectionBackground());
+            } else {
+                setForeground(AppColors.TEXT_PRIMARY);
+            }
             return c;
         }
     }

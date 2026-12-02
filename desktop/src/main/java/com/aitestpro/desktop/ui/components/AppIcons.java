@@ -44,6 +44,7 @@ public final class AppIcons {
             case LEARN -> Kind.LEARN;
             case REPORTS -> Kind.REPORTS;
             case CONNECT -> Kind.CONNECT;
+            case USER_LOGINS -> Kind.SETTINGS;
             case SETTINGS -> Kind.SETTINGS;
         }, 16, AppColors.SIDEBAR_TEXT);
     }
@@ -59,6 +60,7 @@ public final class AppIcons {
             case LEARN -> Kind.LEARN;
             case REPORTS -> Kind.REPORTS;
             case CONNECT -> Kind.CONNECT;
+            case USER_LOGINS -> Kind.SETTINGS;
             case SETTINGS -> Kind.SETTINGS;
         }, 16, Color.WHITE);
     }

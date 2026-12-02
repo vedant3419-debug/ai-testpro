@@ -140,6 +140,7 @@ public class ProjectBugsPanel extends JPanel {
         JButton retest = accent("Retest");
         JButton close = new JButton("Close Bug");
         JButton reopen = new JButton("Reopen Bug");
+        JButton duplicate = new JButton("Mark Duplicate");
         refresh.addActionListener(e -> reload());
         open.addActionListener(e -> {
             if (selectedBugId == null) {
@@ -153,12 +154,14 @@ public class ProjectBugsPanel extends JPanel {
         retest.addActionListener(e -> addRetest());
         close.addActionListener(e -> closeBug());
         reopen.addActionListener(e -> reopenBug());
+        duplicate.addActionListener(e -> markDuplicate());
         listActions.add(refresh);
         listActions.add(open);
         listActions.add(edit);
         listActions.add(retest);
         listActions.add(close);
         listActions.add(reopen);
+        listActions.add(duplicate);
         hint.setForeground(AppColors.TEXT_SECONDARY);
         listActions.add(hint);
 
@@ -196,14 +199,17 @@ public class ProjectBugsPanel extends JPanel {
         JButton retest = accent("Retest");
         JButton close = new JButton("Close Bug");
         JButton reopen = new JButton("Reopen Bug");
+        JButton duplicate = new JButton("Mark Duplicate");
         edit.addActionListener(e -> editBug());
         retest.addActionListener(e -> addRetest());
         close.addActionListener(e -> closeBug());
         reopen.addActionListener(e -> reopenBug());
+        duplicate.addActionListener(e -> markDuplicate());
         topActions.add(edit);
         topActions.add(retest);
         topActions.add(close);
         topActions.add(reopen);
+        topActions.add(duplicate);
         top.add(back, BorderLayout.WEST);
         top.add(detailTitle, BorderLayout.CENTER);
         top.add(topActions, BorderLayout.EAST);
@@ -379,7 +385,12 @@ public class ProjectBugsPanel extends JPanel {
         detailPublicId.setText(publicId.isBlank() ? ("#" + b.path("id").asLong()) : publicId);
         detailTitleField.setText(b.path("title").asText(""));
         detailDescription.setText(b.path("description").asText(""));
-        detailStatus.setText("Status: " + b.path("status").asText());
+        String st = b.path("status").asText();
+        String dup = b.path("duplicateOfPublicId").asText("");
+        detailStatus.setText("DUPLICATE".equalsIgnoreCase(st) && !dup.isBlank()
+                ? ("Status: DUPLICATE → " + dup)
+                : ("Status: " + st));
+        detailStatus.setForeground(AppColors.statusColor(st));
         detailPriority.setText("Priority: " + priorityLabel(b.path("priority").asText()));
         detailSeverity.setText("Severity: " + severityLabel(b.path("severity").asText()));
 
@@ -792,7 +803,7 @@ public class ProjectBugsPanel extends JPanel {
         JsonNode current = resolveSelectedBug();
         if (current != null && !canEditBug(current)) {
             JOptionPane.showMessageDialog(this,
-                    "Only the tester who created this bug, or a project developer, can reopen it.",
+                    "Only the creator, assigned tester, or a project developer can reopen it.",
                     "Reopen Bug", JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -821,6 +832,63 @@ public class ProjectBugsPanel extends JPanel {
         worker.execute();
     }
 
+    private void markDuplicate() {
+        if (selectedBugId == null) {
+            JOptionPane.showMessageDialog(this, "Select a bug first.", "Mark Duplicate",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        JsonNode current = resolveSelectedBug();
+        if (current != null && !canEditBug(current)) {
+            JOptionPane.showMessageDialog(this,
+                    "Only the creator, assigned tester, or a project developer can mark Duplicate.",
+                    "Mark Duplicate", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        String suggested = current != null ? current.path("duplicateOfPublicId").asText("") : "";
+        String originalId = JOptionPane.showInputDialog(
+                this,
+                "Enter the original Bug ID this ticket duplicates (e.g. BUG-000001):",
+                suggested == null ? "" : suggested);
+        if (originalId == null) {
+            return;
+        }
+        String trimmed = originalId.trim();
+        if (trimmed.isBlank()) {
+            JOptionPane.showMessageDialog(this,
+                    "Original Bug ID is required for Duplicate status.",
+                    "Mark Duplicate", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        long bugId = selectedBugId;
+        SwingWorker<JsonNode, Void> worker = new SwingWorker<>() {
+            @Override
+            protected JsonNode doInBackground() throws Exception {
+                return apiClient.updateBugStatus(bugId, "DUPLICATE", null, trimmed);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    JsonNode updated = get();
+                    currentBug = updated;
+                    reload();
+                    if (detailVisible) {
+                        populateDetail(updated);
+                    }
+                    hint.setText("Marked Duplicate of " + trimmed + ".");
+                    hint.setForeground(AppColors.SUCCESS);
+                    detailHint.setText("Marked Duplicate of " + trimmed + ".");
+                    detailHint.setForeground(AppColors.SUCCESS);
+                } catch (Exception ex) {
+                    JOptionPane.showMessageDialog(ProjectBugsPanel.this, ex.getMessage(),
+                            "Mark Duplicate", JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        };
+        worker.execute();
+    }
+
     private JsonNode resolveSelectedBug() {
         if (selectedBugId == null) {
             return null;
@@ -840,7 +908,16 @@ public class ProjectBugsPanel extends JPanel {
         if (UserSession.isDeveloper()) {
             return true;
         }
-        return isCreator(bug);
+        if (isCreator(bug)) {
+            return true;
+        }
+        if (bug == null) {
+            return false;
+        }
+        Long me = UserSession.getUserId();
+        Long assignedTesterId = bug.path("assignedTester").path("id").isMissingNode()
+                ? null : bug.path("assignedTester").path("id").asLong();
+        return me != null && assignedTesterId != null && me.equals(assignedTesterId);
     }
 
     private static boolean isCreator(JsonNode bug) {

@@ -1,4 +1,4 @@
-﻿package com.aitestpro.backend.automation;
+package com.aitestpro.backend.automation;
 
 import com.aitestpro.backend.domain.enums.SmokeCaseStatus;
 import com.aitestpro.backend.domain.enums.SmokeOverallStatus;
